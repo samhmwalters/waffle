@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look 1: Shifty</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gabarito:wght@600;800&display=block" rel="stylesheet">
+<style>
+:root{--yolk:#FFC91F;--straw:#FF3B58;--blue:#3D3BF3;--kiwi:#12B76A;--syrup:#4A1606;--cream:#FFF3D6;--pink:#FF9CCB;--ex:0;--ey:0;--t:1;--bg:var(--yolk);--spring:cubic-bezier(.3,1.7,.45,1)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:Gabarito,sans-serif;font-weight:800;color:var(--syrup);background:var(--bg)}
+button,input,textarea{font:inherit;color:inherit;border:0}
+.d,b{font-family:"Bagel Fat One",sans-serif;font-weight:400}
+#app{position:fixed;inset:0;background:var(--bg);overflow:hidden}
+/* the waffle grid slides about behind everything */
+#app:before{content:"";position:absolute;inset:-340px;background:
+  linear-gradient(#0000 26px,color-mix(in srgb,var(--bg),#7a2a00 6%) 0) 0 0/170px 170px;
+  -webkit-mask:linear-gradient(90deg,#0000 26px,#000 0) 0 0/170px 170px;mask:linear-gradient(90deg,#0000 26px,#000 0) 0 0/170px 170px;
+  transform:rotate(-12deg);animation:slide 9s linear infinite}
+@keyframes slide{to{transform:rotate(-12deg) translate(170px,170px)}}
+#app>*{position:absolute}
+#app.shake{animation:sh .45s}
+@keyframes sh{15%{transform:translate(-18px,12px) rotate(-1deg)}35%{transform:translate(16px,-12px) rotate(1deg)}55%{transform:translate(-10px,8px)}75%{transform:translate(6px,-4px)}}
+
+/* syrup wipe */
+#wipe{position:fixed;left:-2%;right:-2%;top:0;height:125%;z-index:50;transform:translateY(-130%);pointer-events:none;color:var(--syrup)}
+#wipe:before{content:"";position:absolute;inset:0 0 18% 0;background:currentColor}
+#wipe svg{position:absolute;left:0;bottom:0;width:100%;height:18.4%}
+#wipe.go{animation:wipe .95s cubic-bezier(.6,0,.35,1)}
+@keyframes wipe{0%{transform:translateY(-105%)}42%,50%{transform:translateY(-1%)}100%{transform:translateY(125%)}}
+
+/* characters */
+.top{display:block;overflow:visible}
+.top .pu{transform:translate(calc(var(--ex)*6px),calc(var(--ey)*5px));transition:transform .11s}
+.top .lid{transform:scaleY(0);transform-origin:50% 44px}
+.blink .lid{transform:scaleY(1)}
+.top .leg{transform-origin:50% 0;transform-box:fill-box}
+.run .leg.a{animation:run .26s linear infinite alternate}.run .leg.b{animation:run .26s linear infinite alternate-reverse}
+@keyframes run{from{transform:rotate(-42deg)}to{transform:rotate(42deg)}}
+.run .body{animation:jog .26s ease-in-out infinite alternate}
+@keyframes jog{to{transform:translateY(-7px) rotate(4deg)}}
+.bob{animation:bob 1.5s ease-in-out infinite alternate}
+@keyframes bob{from{transform:translateY(3%) rotate(-3deg) scaleY(.97)}to{transform:translateY(-4%) rotate(3deg) scaleY(1.03)}}
+.jump{animation:jump .5s cubic-bezier(.3,0,.6,1) infinite alternate}
+@keyframes jump{from{transform:scale(1.12,.86)}30%{transform:none}to{transform:translateY(-34%) scale(.94,1.08)}}
+.panic{animation:panic .12s linear infinite alternate}
+@keyframes panic{from{transform:translateX(-5px) rotate(-4deg)}to{transform:translateX(5px) rotate(4deg)}}
+.mascot{position:absolute}
+.mascot .pu{transform:translate(calc(var(--ex)*13px),calc(var(--ey)*9px))}
+
+/* things that pop in */
+[data-at]{opacity:0}
+[data-at].in{opacity:1;animation:popin .5s var(--spring) backwards}
+@keyframes popin{from{transform:scale(.1) rotate(-14deg);opacity:0}}
+[data-at].drop.in{animation:drop .6s cubic-bezier(.3,1.35,.5,1) backwards}
+@keyframes drop{from{transform:translateY(-120vh) rotate(-30deg)}70%{transform:scale(1.18,.8)}}
+
+/* letters */
+.wob b{display:inline-block;animation:wob .9s ease-in-out calc(var(--i)*-.13s) infinite alternate}
+@keyframes wob{from{transform:translateY(4%) rotate(-4deg)}to{transform:translateY(-5%) rotate(4deg)}}
+.eye{display:inline-block;width:.6em;height:.6em;border-radius:50%;background:#fff;position:relative;margin:0 .015em;vertical-align:-.03em;box-shadow:inset 0 0 0 .075em var(--syrup)}
+.eye:after{content:"";position:absolute;left:33%;top:33%;width:34%;height:34%;border-radius:50%;background:var(--syrup);transform:translate(calc(var(--ex)*42%),calc(var(--ey)*42%));transition:transform .11s}
+.blink .eye{transform:scaleY(.12)}
+.peek{position:absolute;display:flex;gap:2px}.peek .eye{vertical-align:0}
+
+.btn{background:var(--syrup);color:var(--cream);border-radius:999px;font-family:"Bagel Fat One";cursor:pointer;transition:transform .15s var(--spring)}
+.btn:active,.btn.on{transform:scale(.93,.86)}
+.clock{font-family:"Bagel Fat One";font-variant-numeric:tabular-nums}
+.tick{animation:tk .3s var(--spring)}@keyframes tk{from{transform:scale(1.22)}}
+
+/* the syrup timer: it creeps down the screen as time runs out */
+.syrup{left:0;right:0;top:0;height:calc((1 - var(--t))*78% + 9%);color:var(--syrup);transition:height .12s linear}
+.syrup:before{content:"";position:absolute;inset:0 0 -1px;background:currentColor}
+.syrup svg{position:absolute;left:0;top:100%;width:200%;height:110px;animation:ooze 7s linear infinite}
+@keyframes ooze{to{transform:translateX(-50%)}}
+
+/* ---------- TV ---------- */
+.tv .logo{left:0;right:0;top:120px;text-align:center;font-size:440px;line-height:.86;color:var(--straw);letter-spacing:-.02em}
+.tv .logo b{text-shadow:0 14px 0 var(--syrup)}
+.tv .tagline{left:0;right:0;top:570px;text-align:center;font-size:62px}
+.tv .mascot{width:560px;left:680px;top:640px}
+.tv .how{font-size:52px;line-height:1.1}
+.tv .code{display:flex;gap:18px}
+.tv .code span{width:210px;height:210px;border-radius:44px;background:var(--syrup);color:var(--yolk);display:grid;place-items:center;font-size:170px;line-height:1}
+.tv .plate{left:-60px;right:-60px;bottom:-420px;height:700px;border-radius:50%;background:var(--cream)}
+.tv .crew{left:90px;right:90px;bottom:60px;display:flex;justify-content:space-around;align-items:flex-end}
+.tv .crew figure{width:250px;text-align:center}
+[data-scene=write] .crew figure{width:300px}[data-scene=write] .crew .top{width:210px;margin:0 auto}
+.tv .crew figcaption{font-size:50px;font-family:"Bagel Fat One";font-weight:400;line-height:1.1;margin-top:4px}
+.tv .crew .st{font-size:32px;font-family:Gabarito;font-weight:800;display:block}
+.tv .h1{font-size:120px;line-height:.95}
+.tv .clock{font-size:130px;line-height:1}
+.tv .cgrid{inset:240px 60px 60px;display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.tv .cgrid div{border-radius:60px;color:#fff;padding:30px 40px;position:relative;font-size:78px;font-family:"Bagel Fat One";font-weight:400;line-height:1}
+.tv .cgrid p{position:absolute;left:30px;bottom:14px;display:flex}
+.tv .cgrid p .top{width:150px;margin-right:-8px}
+.tv .word{left:60px;right:60px;text-align:center;font-size:270px;line-height:1;white-space:nowrap}
+.tv .ask{left:0;right:0;text-align:center;font-size:56px}
+.tv .ans{inset:300px 60px 40px;display:grid;grid-template-columns:repeat(6,1fr);gap:86px 34px}
+.tv .ans>div{grid-column:span 2;position:relative;background:var(--cream);border-radius:54px;padding:38px 40px;font-size:48px;line-height:1.08;display:flex;align-items:center}
+.tv .ans>div:nth-child(4){grid-column:2/span 2}
+.tv .ans .n{position:absolute;right:-16px;bottom:-22px;width:92px;height:92px;border-radius:50%;background:var(--straw);color:#fff;font:400 58px/92px "Bagel Fat One";text-align:center}
+.tv .ans .peek{top:-44px;left:46px;font-size:112px}
+.tv .slab{left:90px;top:300px;width:820px;min-height:440px;background:var(--cream);border-radius:80px;padding:70px 60px;font-size:78px;line-height:1.05;display:flex;align-items:center}
+.tv .slab .peek{top:-80px;left:80px;font-size:210px}
+.tv .q{right:80px;top:330px;width:860px;font-size:150px;line-height:.92;color:var(--cream)}
+.tv .verdict{left:0;right:0;top:10px;text-align:center;font-size:400px;line-height:1;color:#fff;white-space:nowrap}
+.tv .verdict b{text-shadow:0 16px 0 var(--syrup)}
+.tv .said{left:80px;bottom:60px;width:900px;background:var(--cream);border-radius:60px;padding:46px 54px;font-size:62px;line-height:1.08}
+.tv .culprit{right:150px;bottom:30px;width:640px;text-align:center}
+.tv .culprit .top{width:420px;margin:0 auto}
+.tv .culprit .cap{font-size:78px;line-height:1;color:#fff}
+.tv .vics{left:90px;top:490px;display:flex;align-items:center;gap:16px;color:#fff;font-size:58px}
+.tv .vics .top{width:130px}
+.tv .pts{position:absolute;right:-10px;top:150px;z-index:2;font-family:"Bagel Fat One";font-weight:400;font-size:170px;color:var(--yolk);text-shadow:0 10px 0 var(--syrup)}
+.tv .race{left:60px;right:60px;top:220px;bottom:30px}
+.tv .race>div{height:158px;top:calc(var(--y)*164px)}
+.tv .race .bar{height:112px;border-radius:60px;padding:0 0 0 46px;font-size:70px}
+.tv .race .top{width:158px;right:-128px;bottom:-14px}
+.tv .race .tot{font-size:96px;left:calc(100% + 160px)}
+
+/* ---------- phone ---------- */
+.phone .logo{white-space:nowrap;left:0;right:0;top:48px;text-align:center;font-size:88px;line-height:.9;color:var(--straw)}
+.phone .logo b{text-shadow:0 5px 0 var(--syrup)}
+.phone .tagline{left:0;right:0;top:142px;text-align:center;font-size:21px}
+.phone .mascot{width:210px;left:90px;top:186px}
+.phone .form{left:20px;right:20px;bottom:24px;display:grid;gap:11px}
+.phone .field{background:var(--cream);border-radius:28px;padding:16px 22px;font-size:22px;width:100%;outline-color:var(--straw)}
+.phone .btn{padding:17px 22px;font-size:27px;width:100%;line-height:1.1}
+.phone .btn.red{background:var(--straw);color:#fff}
+.phone .two{display:grid;grid-template-columns:1fr auto;gap:10px}
+.phone .two .btn{width:auto}
+.phone .txt{background:none;text-decoration:underline;font-size:17px;text-align:center;padding:6px;cursor:pointer}
+.phone .h1{font-size:44px;line-height:.95}
+.phone .code{display:flex;gap:8px}
+.phone .code span{width:58px;height:58px;border-radius:15px;background:var(--syrup);color:var(--yolk);display:grid;place-items:center;font-size:44px;line-height:1}
+.phone .pals{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center}
+.phone .pals figure{width:98px;text-align:center}
+.phone .pals figcaption{font:400 21px/1.1 "Bagel Fat One"}
+.phone .clock{font-size:40px;line-height:1}
+.phone .cbtns{left:0;right:0;top:142px;bottom:0;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr}
+.phone .cbtns button{color:#fff;font:400 32px/1 "Bagel Fat One";position:relative;cursor:pointer;transition:transform .18s var(--spring);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.phone .cbtns .eye{font-size:62px}
+.phone .cbtns button.on{transform:scale(1.12) rotate(-3deg);z-index:3;border-radius:44px}
+.phone .cbtns button.on:after{content:"Yours";position:absolute;bottom:14px;background:var(--cream);color:var(--syrup);border-radius:99px;padding:5px 14px;font-size:19px}
+.phone .word{left:0;right:0;text-align:center;font-size:52px;line-height:1;white-space:nowrap}
+.phone .ask{left:0;right:0;text-align:center;font-size:19px}
+.phone textarea.field{height:172px;resize:none;border-radius:34px;font-size:23px;line-height:1.2}
+.phone .mini{display:flex;justify-content:center;gap:2px}
+.phone .mini .top{width:56px}
+.phone .mini .no{opacity:.35;filter:saturate(.3)}
+.phone .picks{left:14px;right:14px;top:150px;bottom:14px;display:grid;gap:11px;grid-auto-rows:1fr}
+.phone .picks button{position:relative;text-align:left;background:var(--cream);border-radius:30px;padding:10px 18px 10px 88px;font-size:20px;line-height:1.12;cursor:pointer;transition:transform .16s var(--spring),background .16s}
+.phone .picks .eye{font-size:50px}
+.phone .picks .peek{left:12px;top:50%;margin-top:-16px}
+.phone .picks button.on{background:var(--straw);color:#fff;transform:scale(1.04) rotate(-1.5deg);z-index:2}
+.phone .picks button.mine{background:#ffffff55;cursor:default}
+.phone .slab{left:20px;right:20px;top:190px;min-height:180px;background:var(--cream);border-radius:40px;padding:34px 26px 26px;font-size:28px;line-height:1.1;display:flex;align-items:center}
+.phone .slab .peek{top:-34px;left:30px;font-size:84px}
+.phone .q{left:24px;right:24px;top:410px;font-size:62px;line-height:.92;color:var(--cream)}
+.phone .verdict{white-space:nowrap;left:0;right:0;top:60px;text-align:center;font-size:80px;line-height:1;color:#fff}
+.phone .verdict b{text-shadow:0 5px 0 var(--syrup)}
+.phone .verdict.short{font-size:108px;top:44px}
+.phone .said{left:18px;right:18px;top:176px;background:var(--cream);border-radius:30px;padding:20px 24px;font-size:23px;line-height:1.12}
+.phone .culprit{left:0;right:0;bottom:20px;text-align:center}
+.phone .culprit .top{width:190px;margin:0 auto}
+.phone .culprit .cap{font-size:36px;line-height:1;color:#fff}
+.phone .vics{left:0;right:0;top:308px;display:flex;align-items:center;justify-content:center;gap:4px;color:#fff;font-size:21px}
+.phone .vics .top{width:58px}
+.phone .pts{font:400 44px/1 "Bagel Fat One";color:var(--yolk);text-shadow:0 4px 0 var(--syrup)}
+.phone .race{left:14px;right:14px;top:140px;bottom:10px}
+.phone .race>div{height:122px;top:calc(var(--y)*126px)}
+.phone .race .bar{height:72px;border-radius:36px;padding:0 0 0 20px;font-size:27px}
+.phone .race .top{width:88px;right:-64px;bottom:-9px}
+.phone .race .tot{font-size:44px;left:calc(100% + 68px)}
+
+.race>div{position:absolute;left:0;right:0;--y:var(--a);display:flex;align-items:flex-end;transition:top .8s cubic-bezier(.5,-.3,.3,1.3)}
+.race .bar{position:relative;width:calc(var(--w)*1%);color:#fff;display:flex;align-items:center;font-family:"Bagel Fat One";transition:width 1.1s cubic-bezier(.4,0,.2,1);animation:grow 1s cubic-bezier(.3,0,.2,1) backwards;white-space:nowrap}
+.race .top{position:absolute}
+.race .tot{position:absolute;bottom:0;color:var(--syrup);line-height:1.1}
+.race.raced>div{--y:var(--b)}
+@keyframes grow{from{width:0}}
+.culprit:before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:125%;aspect-ratio:1;transform:translate(-50%,-50%);background:repeating-conic-gradient(#fff3 0 15deg,#0000 0 30deg);-webkit-mask:radial-gradient(#000 45%,#0000 70%);mask:radial-gradient(#000 45%,#0000 70%);animation:spin 9s linear infinite}
+@keyframes spin{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.culprit{isolation:isolate}
+.phone .culprit .pts{position:absolute;right:64px;top:44px;z-index:2;font-size:64px}
+.confetti i{position:absolute;top:-60px;width:26px;height:26px;border-radius:8px;animation:fall 2.6s linear infinite}
+.phone .confetti i{width:14px;height:14px;border-radius:4px}
+@keyframes fall{to{transform:translateY(1250px) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){#app.shake,#app:before,.panic{animation:none}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="wipe"><svg viewBox="0 0 1200 200" preserveAspectRatio="none"><path fill="currentColor" d="M0 0h1200v60c-30 0-34 90-70 90s-34-74-74-74-36 104-86 104-44-120-92-120-40 60-80 60-38-66-84-66-40 134-94 134-46-116-92-116-34 58-72 58-42-78-88-78-36 112-88 112-44-96-90-96-34 60-72 60-36-68-118-68z"/></svg></div>
+<script src="kit.js"></script>
+<script>
+const COL = { Words: "#FF3B58", Acronyms: "#3D3BF3", Dates: "#12B76A", Movies: "#8A2BE2", People: "#FF7A00", Random: "#4A1606" };
+const INK = "#4A1606";
+// Every player is a topping
+const TOPS = {
+  Sam: ["strawberry", "#FF3B58", `<path d="M60 14c32-6 52 14 48 44-4 32-32 56-48 56S16 90 12 58C8 28 28 8 60 14z" fill="#FF3B58"/><path d="M60 22 36 26l4-16-14-8 22 1L60-8 72 3l22-1-14 8 4 16z" fill="#0B7A3E" stroke="#4A1606" stroke-width="3" stroke-linejoin="round"/><g fill="#FFC91F"><ellipse cx="30" cy="80" rx="3" ry="4.500"/><ellipse cx="90" cy="80" rx="3" ry="4.500"/><ellipse cx="46" cy="98" rx="3" ry="4.500"/><ellipse cx="74" cy="98" rx="3" ry="4.500"/></g>`, "M48 78q12 10 24 0"],
+  Grant: ["blueberry", "#3D3BF3", `<circle cx="60" cy="62" r="52" fill="#3D3BF3"/><path d="m60 2 8 12 15-4-3 15H40l-3-15 15 4z" fill="#211FA8"/><path d="M22 48a42 42 0 0 1 14-20" stroke="#8D8BFF" stroke-width="7" stroke-linecap="round" fill="none"/>`, "M44 80q18 18 34-3"],
+  Uri: ["kiwi", "#12B76A", `<ellipse cx="60" cy="62" rx="54" ry="50" fill="#8A4B1C"/><ellipse cx="60" cy="62" rx="46" ry="42" fill="#7ED321"/><ellipse cx="60" cy="74" rx="17" ry="13" fill="#F4FFD0"/><g fill="#4A1606"><circle cx="24" cy="74" r="3"/><circle cx="32" cy="88" r="3"/><circle cx="96" cy="74" r="3"/><circle cx="88" cy="88" r="3"/><circle cx="60" cy="96" r="3"/></g>`, "M52 78h16"],
+  Ben: ["egg", "#FF7A00", `<path d="M58 10c24-8 34 10 46 26s10 34-4 44-10 32-34 32-24-8-40-14S2 74 10 56 8 34 22 26s16-10 36-16z" fill="#fff"/><circle cx="60" cy="80" r="21" fill="#FFB000"/><path d="M48 74a14 14 0 0 1 8-7" stroke="#FFE08A" stroke-width="5" stroke-linecap="round" fill="none"/>`, "M48 106q12-8 24 0"],
+  Joel: ["bacon", "#C2184B", `<path d="M26 2q16 8 34 0t34 0q-8 20 0 38t0 38 0 36q-17 8-34 0t-34 0q8-18 0-36t0-38 0-38z" fill="#D92B4B"/><path d="M42 5q-8 18 0 36t0 37 0 36M76 5q-8 18 0 36t0 37 0 36" stroke="#FFC7B0" stroke-width="10" fill="none"/>`, "M46 80q14-8 28 0"],
+};
+function top_(n, cls = "", hat) {
+  const [, , body, mouth] = TOPS[n];
+  return `<svg class="top ${cls}" viewBox="0 -40 120 180" data-eyes><g class="leg a"><path d="M46 104v24h-12" stroke="var(--leg,${INK})" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><g class="leg b"><path d="M74 104v24h12" stroke="var(--leg,${INK})" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><g class="body">${body}
+  <circle cx="43" cy="50" r="17" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="77" cy="50" r="17" fill="#fff" stroke="${INK}" stroke-width="4"/><g class="pu"><circle cx="43" cy="50" r="7.500" fill="${INK}"/><circle cx="77" cy="50" r="7.500" fill="${INK}"/></g>
+  <path d="${mouth}" stroke="${INK}" stroke-width="5" stroke-linecap="round" fill="none"/>${hat || (hat === undefined && n === "Joel") ? `<path d="M28 8h64M40 6v-38h40v38" fill="${INK}" stroke="${INK}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M38-4h44" stroke="#FF3B58" stroke-width="8"/>` : ""}</g></svg>`;
+}
+const mascot = () => `<svg class="top mascot" viewBox="0 -30 260 330" data-eyes><g stroke="${INK}" stroke-width="12" stroke-linecap="round" fill="none"><path d="M88 252v38H70M172 252v38h18"/><path class="bob" d="M20 150q-26 20-14 54M240 150q30-4 14-52"/></g>
+  <rect x="18" y="20" width="224" height="236" rx="52" fill="#F08A00"/><rect x="18" y="14" width="224" height="228" rx="52" fill="#FFAE1A"/>
+  <g fill="#D96F00">${[0, 1, 2, 3].map(r => [0, 1, 2, 3].map(c => `<rect x="${40 + c * 48}" y="${34 + r * 50}" width="36" height="38" rx="10"/>`).join("")).join("")}</g>
+  <path d="M34 34q-2-22 34-22h124q36 0 34 26c-2 24-20 22-22 4-2-12-16-12-17 4-2 34-6 46-19 46s-15-18-16-36c-1-14-18-14-19 0-2 20-6 26-17 26s-15-10-16-24-18-14-19 2c-2 40-26 34-28 4-1-20-17-10-19 0z" fill="${INK}"/>
+  <g transform="rotate(-9 130 6)"><rect x="92" y="-22" width="78" height="40" rx="10" fill="#FFE46B"/><rect x="92" y="6" width="78" height="14" rx="7" fill="#F5C518"/></g>
+  <circle cx="90" cy="122" r="37" fill="#fff" stroke="${INK}" stroke-width="8"/><circle cx="170" cy="122" r="37" fill="#fff" stroke="${INK}" stroke-width="8"/><g class="pu"><circle cx="90" cy="122" r="16" fill="${INK}"/><circle cx="170" cy="122" r="16" fill="${INK}"/></g>
+  <path d="M84 190q24 24 50 8t46-14" stroke="${INK}" stroke-width="11" stroke-linecap="round" fill="none"/></svg>`;
+const eye = `<i class="eye"></i>`, peek = `<span class="peek" data-eyes>${eye}${eye}</span>`;
+// The o's in a word are eyes. No o's? The eyes sit on top instead.
+const wordHTML = w => `<span data-eyes class="wob">${[...w].map((c, i) => /o/i.test(c) ? eye : `<b style="--i:${i}">${c}</b>`).join("")}</span>`;
+const DL = [64, 26, 84, 40, 18, 72, 34, 90, 24, 56, 80, 30];
+const drip = `<svg viewBox="0 0 2400 110" preserveAspectRatio="none"><path fill="currentColor" d="M0-2v14${[...DL, ...DL].map(l => `c20 0 16 ${l} 34 ${l}s14 ${-l} 34 ${-l}q16-9 32 0`).join("")}V-2z"/></svg>`;
+const code = `<div class="code d">${[...CODE].map((c, i) => `<span data-at="${300 + i * 130}" data-snd="pop">${c}</span>`).join("")}</div>`;
+const bg = c => { document.getElementById("app").style.setProperty("--bg", c); document.body.style.background = c; };
+const crew = (state) => `<div class="crew">${PLAYERS.map((n, i) => `<figure>${state(n, i)}</figure>`).join("")}</div>`;
+const conf = () => `<div class="confetti" style="inset:0">${Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;background:${["#FFC91F", "#FF3B58", "#fff", "#3D3BF3", "#FF9CCB"][i % 5]};animation-delay:${-(i * .37) % 2.6}s;animation-duration:${2.1 + (i % 5) * .3}s"></i>`).join("")}</div>`;
+
+const LOOK = {
+  home() {
+    bg("#FFC91F");
+    const logo = `<h1 class="logo d wob">${letters("WAFFLE")}</h1><p class="tagline">Make something up. Fool your mates.</p>`;
+    return TV ? `${logo}<div class="bob" style="inset:0">${mascot()}</div>`
+      : `${logo}<div class="bob" style="inset:0;transform-origin:50% 45%">${mascot()}</div><div class="form"><input class="field" value="Sam" aria-label="Your name"><button class="btn red" data-tap data-go="lobby">Start a game</button><div class="two"><input class="field" placeholder="Room code" aria-label="Room code"><button class="btn" data-tap>Join</button></div><button class="txt">Watch a round first</button></div>`;
+  },
+  lobby() {
+    bg("#FF9CCB");
+    return TV ? `<div class="plate"></div><h1 class="h1 d" style="left:90px;top:80px;width:760px">Get in,<br>you liars.</h1><p class="how" style="left:94px;top:340px;width:720px">On your phone, go to<br>timetowaffle.netlify.app<br>and type this in.</p><div style="right:90px;top:120px">${code}</div>
+      ${crew((n, i) => `<div data-at="${900 + i * 650}" class="drop" data-snd="pop">${`<div class="bob" style="animation-delay:-${i * .4}s">${top_(n, "", false)}</div>`}<figcaption>${n}</figcaption></div>`)}`
+      : `<h1 class="h1 d" style="left:20px;right:20px;top:34px">Who's in?</h1><div style="left:20px;top:92px">${code}</div>
+      <div class="pals" style="left:8px;right:8px;top:178px">${PLAYERS.map((n, i) => `<figure data-at="${900 + i * 650}" class="drop"><div class="bob" style="animation-delay:-${i * .4}s">${top_(n, "", false)}</div><figcaption>${n}</figcaption></figure>`).join("")}</div>
+      <div class="form"><button class="field" style="cursor:pointer;text-align:left">Everyone's the Dasher once</button><button class="btn red" data-tap data-go="cats">Everyone's here. Go!</button></div>`;
+  },
+  cats() {
+    bg("#FFC91F");
+    const when = {}; let k = 0; for (const c in VOTES) for (const n of VOTES[c]) if (n !== "Sam") when[n] = 900 + k++ * 900;
+    when.Sam = 5200;
+    return TV ? `<h1 class="h1 d" style="left:70px;top:64px">What's it going to be?</h1><div class="clock" style="right:70px;top:54px" data-clock="s"></div>
+      <div class="cgrid">${CATS.map((c, i) => `<div style="background:${COL[c]}" data-at="${100 + i * 80}">${c}<p>${(VOTES[c] || []).map(n => `<span data-at="${when[n]}" class="drop" data-snd="pop">${top_(n, "jump")}</span>`).join("")}</p></div>`).join("")}</div>`
+      : `<h1 class="h1 d" style="left:20px;top:30px;width:270px">What's it going to be?</h1><div class="clock" style="right:20px;top:36px" data-clock="s"></div>
+      <div class="cbtns">${CATS.map(c => `<button data-tap="one" style="background:${COL[c]}"><span data-eyes>${eye}${eye}</span>${c}</button>`).join("")}</div>`;
+  },
+  write() {
+    bg("#FF6A3D");
+    const done = { Uri: 1800, Ben: 4600 };
+    return TV ? `<div class="syrup">${drip}</div><div class="clock" style="left:0;right:0;top:26px;text-align:center;color:var(--yolk)" data-clock></div>
+      <h1 class="word d" style="top:235px"><span data-at="200" data-snd="slam" data-shake="250" style="display:inline-block">${wordHTML(WORD)}</span></h1><p class="ask" style="top:520px">${ASK} Lie your face off.</p>
+      ${crew((n, i) => { const t = done[n]; return `<div class="${n === "Joel" ? "bob" : ""}" ${t ? `data-turn="${t}"` : ""} data-idle="${n === "Joel" ? "" : "panic"}">${top_(n)}</div><figcaption>${n}<span class="st" data-st="${t || ""}">${n === "Joel" ? "knows the answer" : "making it up…"}</span></figcaption>`; })}`
+      : `<div class="syrup" style="height:calc((1 - var(--t))*40% + 9%)">${drip.replace("<svg", '<svg style="height:44px"')}</div><div class="clock" style="left:0;right:0;top:16px;text-align:center;color:var(--yolk)" data-clock></div>
+      <h1 class="word d" style="top:178px"><span data-at="200" style="display:inline-block">${wordHTML(WORD)}</span></h1><p class="ask" style="top:248px">${ASK}</p>
+      <div style="left:18px;right:18px;top:292px;display:grid;gap:12px"><textarea class="field" placeholder="Lie your face off…"></textarea><button class="btn" data-tap>That'll fool them</button></div>
+      <div class="mini" style="left:0;right:0;bottom:26px">${["Sam", "Grant", "Uri", "Ben"].map(n => `<span class="${done[n] ? "" : "no"}">${top_(n, done[n] ? "jump" : "")}</span>`).join("")}</div>`;
+  },
+  hurry() {
+    bg("#FF3B58");
+    return TV ? `<div class="syrup" style="height:calc(100% - var(--t)*20*28%)">${drip}</div>
+      <div class="clock" style="left:110px;top:120px;font-size:760px;line-height:.9;color:var(--yolk)" data-clock="s"></div>
+      <div style="right:110px;top:130px;width:860px;color:var(--cream)"><div class="panic" style="width:400px;margin:0 auto;--leg:var(--cream)">${top_("Grant")}</div><h1 class="d" style="font-size:150px;line-height:.9;text-align:center;margin-top:10px">Come on, Grant!</h1></div>`
+      : `<div class="syrup" style="height:calc(100% - var(--t)*20*24%)">${drip.replace("<svg", '<svg style="height:44px"')}</div>
+      <div class="clock" style="left:0;right:0;top:40px;text-align:center;font-size:250px;line-height:.9;color:var(--yolk)" data-clock="s"></div>
+      <div style="left:18px;right:18px;top:300px;display:grid;gap:12px"><h1 class="d" style="font-size:42px;text-align:center;color:var(--cream)">Quick! Any old lie!</h1><textarea class="field" style="height:140px">A man who reads the whole menu out</textarea><button class="btn" style="background:var(--yolk);color:var(--syrup)" data-tap>That'll fool them</button></div>`;
+  },
+  vote() {
+    bg("#00A3B4");
+    return TV ? `<h1 class="d" style="left:70px;top:44px;font-size:150px;line-height:1;color:#fff">${wordHTML(WORD)}</h1><div class="clock" style="right:70px;top:54px;color:var(--yolk)" data-clock="s"></div>
+      <div class="ans">${ANS.map((a, i) => `<div data-at="${200 + i * 420}" data-snd="pop">${peek}${a.t}<span class="n">${i + 1}</span></div>`).join("")}</div>`
+      : `<h1 class="d" style="left:20px;top:22px;font-size:38px;color:#fff;line-height:1">Which one's<br>the truth?</h1><div class="clock" style="right:20px;top:34px;color:var(--yolk)" data-clock="s"></div>
+      <p style="left:20px;top:106px;color:#fff;font-size:19px">${WORD}: tap the real answer</p>
+      <div class="picks">${ANS.map((a, i) => a.by === "Sam" ? `<button class="mine">${peek}${a.t} <small>(yours)</small></button>` : `<button data-tap="one">${peek}${a.t}</button>`).join("")}</div>`;
+  },
+  fake() {
+    bg("#3A1004");
+    const a = ANS[0];
+    at(3400, () => { bg("#FF3B58"); document.querySelectorAll(".act1").forEach(e => e.remove()); });
+    return `<div class="act1" style="inset:0"><div class="slab" style="position:absolute" data-at="150" data-snd="slam">${peek}${a.t}</div><h1 class="q d" style="position:absolute" data-at="1300" data-snd="pop"><span class="wob">Real…</span><br>or waffle?</h1></div>
+      <h1 class="verdict d wob" data-at="3420" data-snd="womp" data-shake="3450">${letters("WAFFLE!")}</h1>
+      <div class="said" data-at="3900">${a.t}</div>
+      <div class="vics" data-at="5000" data-snd="pop">${a.got.map(n => top_(n, "panic")).join("")}<span>${a.got.join(" and ")} fell for it</span></div>
+      <div class="culprit" data-at="6000" data-snd="ding"><span class="pts">+2</span><div class="jump" style="animation-duration:.32s">${top_(a.by)}</div><p class="cap d">${a.by} made it up</p></div>`;
+  },
+  real() {
+    bg("#3A1004");
+    const a = ANS[2];
+    at(3400, () => { bg("#00B85C"); document.querySelectorAll(".act1").forEach(e => e.remove()); });
+    return `<div class="act1" style="inset:0"><div class="slab" style="position:absolute" data-at="150" data-snd="slam">${peek}${a.t}</div><h1 class="q d" style="position:absolute" data-at="1300" data-snd="pop"><span class="wob">Real…</span><br>or waffle?</h1></div>
+      <div data-at="3400" style="inset:0">${conf()}</div>
+      <h1 class="verdict short d wob" data-at="3420" data-snd="tada" data-shake="3450">${letters("REAL!")}</h1>
+      <div class="said" data-at="3900">${a.t}</div>
+      <div class="culprit" data-at="5000" data-snd="ding"><span class="pts">+2</span><div class="jump" style="animation-duration:.32s">${top_("Sam")}</div><p class="cap d">${TV ? "Only Sam got it" : "You got it!"}</p></div>`;
+  },
+  board() {
+    bg("#FFC91F");
+    at(2300, () => { document.querySelectorAll(".race .bar").forEach(b => b.style.setProperty("--w", b.dataset.to)); document.querySelectorAll(".race .tot").forEach(b => { b.textContent = b.dataset.to; }); snd("ding"); });
+    at(3300, () => { document.querySelector(".race").classList.add("raced"); snd("whoosh"); });
+    at(4500, () => document.querySelectorAll(".race .run").forEach(e => e.classList.remove("run")));
+    const w = p => TV ? 20 + p * 5.2 : 26 + p * 3.1;
+    return `<h1 class="h1 d" style="${TV ? "left:70px;top:58px" : "left:20px;top:34px"}">${TV ? "Who's the best liar?" : "Best liars"}</h1>
+      <div class="race">${BOARD.map(r => `<div style="--a:${r.a};--b:${r.b}"><div class="bar" style="background:${TOPS[r.n][1]};--w:${w(r.from)}" data-to="${w(r.to)}">${r.n}<span class="run">${top_(r.n)}</span><span class="tot" data-to="${r.to}">${r.from}</span></div></div>`).join("")}</div>`;
+  },
+};
+// Players flip from panicking to smug when their lie is in
+window.LOOK_AFTER = () => {
+  document.querySelectorAll("[data-idle]").forEach(e => { if (e.dataset.idle) e.classList.add("bob"); });
+  document.querySelectorAll("[data-turn]").forEach(e => at(+e.dataset.turn, () => { e.className = "jump"; const s = e.parentElement.querySelector(".st"); if (s) s.textContent = "lie's in!"; snd("pop"); }));
+};
+// Shifty eyes: everything glances about on its own schedule
+setInterval(() => {
+  document.querySelectorAll("[data-eyes]").forEach(e => {
+    if (Math.random() < (scene === "hurry" ? .6 : .28)) { const a = Math.random() * 6.3; e.style.setProperty("--ex", Math.random() < .75 ? Math.sign(Math.cos(a)) : Math.cos(a)); e.style.setProperty("--ey", Math.sin(a) * .5); }
+    if (Math.random() < .05) { e.classList.add("blink"); setTimeout(() => e.classList.remove("blink"), 130); }
+  });
+}, 260);
+start();
+</script>
+</body>
+</html>
