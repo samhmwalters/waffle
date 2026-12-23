@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "waffle",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": ["preview/serve.py"],
+      "port": 4173,
+      "autoPort": true
+    }
+  ]
+}

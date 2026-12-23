@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Waffle preview</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F3EADB;--ink:#1D1813;--muted:#75695C;--paper:#FFF9EF;--accent:#E2561E;--good:#2E7D4F;--bad:#C4372B}
+*{box-sizing:border-box;margin:0}
+body{font-family:'Archivo',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;height:100vh;overflow:hidden;display:flex;flex-direction:column}
+button,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer}
+.top{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 14px;border-bottom:2px solid var(--ink)}
+.mark{flex:none;width:28px;height:28px;border-radius:7px;background-color:var(--accent);background-image:linear-gradient(var(--ink) 2px,transparent 2px),linear-gradient(90deg,var(--ink) 2px,transparent 2px);background-size:33.4% 33.4%;border:2px solid var(--ink);transform:rotate(-7deg)}
+.seg{display:flex;border:2px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{padding:6px 11px;font-weight:800;font-size:14px}
+.seg button.on{background:var(--ink);color:var(--paper)}
+select{padding:6px 8px;border:2px solid var(--ink);border-radius:10px;background:var(--paper);font-weight:700;font-size:14px;max-width:250px}
+.re{padding:6px 12px;border:2px solid var(--ink);border-radius:10px;font-weight:800;font-size:14px;background:var(--accent);color:#fff}
+.live{margin-left:auto;font-size:13px;font-weight:700;color:var(--good);white-space:nowrap}
+.live.off{color:var(--bad)}
+.note{flex:none;padding:7px 14px 0;font-size:13px;color:var(--muted);font-weight:600}
+.err{flex:none;display:none;margin:8px 14px 0;padding:9px 12px;border-radius:10px;background:var(--bad);color:#fff;font-weight:700;font-size:13px;white-space:pre-wrap;max-height:120px;overflow:auto}
+.err.on{display:block}
+.stage{flex:1;min-height:0;position:relative;overflow:hidden}
+.dev{position:absolute;left:0;top:0;opacity:0;pointer-events:none}
+.dev.on{opacity:1;pointer-events:auto}
+.bez{background:var(--ink);padding:9px;border-radius:32px;box-shadow:6px 6px 0 var(--accent)}
+.dev.laptop .bez,.dev.tv .bez{border-radius:11px}
+.scr{overflow:hidden;border-radius:24px;background:var(--bg)}
+.dev.laptop .scr,.dev.tv .scr{border-radius:4px}
+.scr iframe{display:block;border:0;transform-origin:0 0}
+.who{text-align:center;font-weight:800;font-size:12px;color:var(--muted);margin-top:9px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="mark"></div>
+  <div class="seg" id="views"><button data-v="phone">Phone</button><button data-v="laptop">Laptop</button><button data-v="tv">TV</button><button data-v="all">All</button></div>
+  <select id="scene" aria-label="Scene"></select>
+  <button class="re" id="replay">Replay</button>
+  <span class="live" id="live">Loading…</span>
+</div>
+<p class="note" id="note"></p>
+<div class="err" id="err" role="alert"></div>
+<div class="stage" id="stage"></div>
+
+<script>
+// The real index.html runs in three frames (Sam's phone, Grant's laptop, the TV) on a pretend Firebase kept in this page.
+// When index.html is saved, only the frames reload. The pretend room stays put, so you land back on the same moment.
+// Jump straight to anything with the address: /#scene=reveal&view=tv   (or play("reveal"), show("tv") in the console)
+
+// ---------- a tiny pretend Firebase ----------
+let ROOT = {};
+const subs = [];
+const clone = v => (v === undefined || v === null ? null : JSON.parse(JSON.stringify(v)));
+const strip = v => { // Firebase drops nulls
+  if (v === null || v === undefined) return null;
+  if (Array.isArray(v)) return v.map(strip);
+  if (typeof v === "object") { const o = {}; Object.entries(v).forEach(([k, x]) => { const y = strip(x); if (y !== null) o[k] = y; }); return Object.keys(o).length ? o : null; }
+  return v;
+};
+const parts = p => String(p || "").split("/").filter(Boolean);
+function getAt(p) { let o = ROOT; for (const k of parts(p)) { if (o == null || typeof o !== "object") return null; o = o[k]; } return o === undefined ? null : o; }
+function setAt(p, v) {
+  const ks = parts(p); v = strip(clone(v));
+  if (!ks.length) { ROOT = v || {}; return; }
+  let o = ROOT; for (const k of ks.slice(0, -1)) { if (o[k] == null || typeof o[k] !== "object") o[k] = {}; o = o[k]; }
+  const last = ks[ks.length - 1]; if (v === null) delete o[last]; else o[last] = v;
+}
+const snap = p => { const v = clone(getAt(p)); return { val: () => clone(v), exists: () => v !== null }; };
+let queued = false;
+function notify() { if (queued) return; queued = true; setTimeout(() => { queued = false; subs.slice().forEach(s => { try { s.cb(snap(s.path)); } catch (e) { fail(e.stack || e); } }); }, 40); }
+window.MOCKFB = {
+  initializeApp: () => ({}), getDatabase: () => ({}),
+  ref: (db, path = "") => ({ path }),
+  onValue(r, cb) {
+    if (r.path === ".info/serverTimeOffset") { setTimeout(() => cb({ val: () => 0 }), 0); return () => {}; }
+    const s = { path: r.path, cb }; subs.push(s); setTimeout(() => { if (subs.includes(s)) cb(snap(r.path)); }, 0);
+    return () => { const i = subs.indexOf(s); if (i >= 0) subs.splice(i, 1); };
+  },
+  set: async (r, v) => { setAt(r.path, v); notify(); },
+  update: async (r, obj) => { Object.entries(obj).forEach(([k, v]) => setAt(r.path + "/" + k, v)); notify(); },
+  get: async r => snap(r.path),
+  remove: async r => { setAt(r.path, null); notify(); },
+  runTransaction: async (r, fn) => { const res = fn(clone(getAt(r.path))); if (res === undefined) return { committed: false }; setAt(r.path, res); notify(); return { committed: true }; }
+};
+
+// ---------- the pretend room (Sam is you, everyone else is a bot) ----------
+const NAMES = { sam: "Sam", grant: "Grant", uri: "Uri", ben: "Ben", joel: "Joel" };
+const EXTRA = { priya: "Priya", tom: "Tom", jess: "Jess", dan: "Dan", chris: "Christopher" };
+const WRITERS = ["sam", "grant", "uri", "ben"];
+const CARD = { c: "words", p: "Snollygoster", a: "A clever person who can't be trusted, usually a politician", i: 9999 };
+const FAKES = {
+  sam: "A pastry filled with jam and clotted cream.",
+  grant: "A goblin that steals socks out of the washing machine.",
+  uri: "Someone who snores so loudly they wake the neighbours.",
+  ben: "An old word for a ghost that only turns up at Christmas, mostly to complain about the food."
+};
+const BANK = {
+  words: ["A small brass tool for trimming candle wicks", "An old Scottish word for a muddy puddle", "A dance done at weddings in Cornwall", "The crust left at the bottom of a cooking pot", "A sailor's word for a really lazy deckhand"],
+  initials: ["Society for the Protection of Old Lighthouses", "Royal Association of Garden Gnome Collectors", "National Union of Ice Cream Van Drivers", "British League of Competitive Whistlers", "Guild of Amateur Pigeon Racers"],
+  dates: ["The first parking ticket was handed out in London", "A cow was elected mayor of a small town in Texas", "The first vending machine selling hot soup opened", "Someone ate 40 pickled eggs in a minute in Leeds", "The first escalator in a British shop was switched on"],
+  movies: ["A retired detective investigates the disappearance of his own cat", "Two rival bakers get trapped in a lift on Christmas Eve", "A boy finds out his grandad was a famous racing pigeon trainer", "A ghost tries to sell the house she haunts", "A dentist accidentally becomes a getaway driver"],
+  people: ["The first woman to fly a hot air balloon across the Alps", "A Victorian inventor who made a bicycle powered by a dog", "A Cornish fisherman who claimed to have caught a mermaid", "A butler who taught the Queen to play darts", "The man who invented the paper clip twice"]
+};
+const CHOICES = {
+  words: [CARD, { c: "words", p: "Gongoozler", a: "Someone who likes watching boats on canals", i: 9998 }, { c: "words", p: "Snoutfair", a: "A good-looking person", i: 9997 }],
+  mixed: [CARD, { c: "dates", p: "1 June 1869", a: "Thomas Edison got his first patent, for an electric vote counter", i: 9996 }, { c: "people", p: "Erik Weisz", a: "The real name of the escape artist Harry Houdini", i: 9995 }]
+};
+const now = () => Date.now();
+const room = () => (ROOT.rooms && ROOT.rooms.DEMO) || null;
+const upd = obj => MOCKFB.update({ path: "rooms/DEMO" }, obj);
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const number = opts => shuffle(opts).map((o, i) => ({ ...o, n: i + 1 }));
+const options = () => number([{ id: "real", t: CARD.a + "." }, ...WRITERS.map(id => ({ id, t: FAKES[id] }))]);
+const readPlan = opts => DEVS.phone.f.contentWindow.__G.readPlan(opts);
+let round = 2;
+function baseRoom(more = {}) {
+  round++;
+  const scores = { sam: 6, grant: 8, uri: 3, ben: 5, joel: 4 }, players = {};
+  Object.keys(NAMES).forEach((id, i) => { players[id] = { name: NAMES[id], score: scores[id], joinedAt: i }; });
+  const tvAt = room() && room().tvAt; // keep the TV's check-in
+  return { tvAt, hostId: "sam", phase: "writing", turns: 2, players, order: ["joel", "sam", "grant", "uri", "ben"], round, dasherId: "joel", dashed: { joel: 1, sam: 1, grant: 1 }, card: CARD, used: { 9999: true }, ...more };
+}
+function crowd(r) { Object.keys(EXTRA).forEach((id, i) => { r.players[id] = { name: EXTRA[id], score: [2, 7, 1, 9, 3][i], joinedAt: 10 + i }; r.order.push(id); }); return r; } // 10 players
+const TIED = { 2: ["sam", "uri"], 3: ["grant", "sam", "uri"], 5: ["ben", "grant", "joel", "sam", "uri"] };
+function tieRoom(n, more) {
+  const r = baseRoom(), ids = TIED[n], others = { grant: 11, uri: 9, ben: 8, joel: 6, sam: 7 };
+  Object.keys(r.players).forEach(id => { r.players[id].score = ids.includes(id) ? 14 : others[id]; });
+  return Object.assign(r, { dasherId: null, dashed: { sam: 2, grant: 2, uri: 2, ben: 2, joel: 2 }, card: null }, more);
+}
+const woFull = n => tieRoom(n, { phase: "end", endAt: now(), wo: { ids: TIED[n], n: 0, pending: true } });
+const woWrite = n => tieRoom(n, { phase: "writing", card: CARD, writeEnds: now() + 120000, wo: { ids: TIED[n], n: 1, live: true } });
+const picking = more => baseRoom({ hb: 1, phase: "picking", pickEnds: now() + 30000, card: null, used: null, ...more });
+const choosing = (cards, more) => picking({ dasherId: "sam", phase: "choosing", pickEnds: null, choices: cards, chooseEnds: now() + 20000, pick: { tally: { words: 3 }, how: "win", reason: "win", cat: "words", slices: [["words", 1]], at: now() - 9000, end: now() - 3000 }, ...more });
+const lobby = () => baseRoom({ hb: 1, phase: "lobby", turns: 1, dasherId: null, dashed: null, card: null, used: null });
+const board = r => Object.assign(r, { phase: "reveal", options: [{ id: "real", t: CARD.a + ".", n: 1 }], votes: null, deltas: { sam: 3, uri: 2, joel: 1 }, revealAt: now() - 13800 });
+
+// ---------- scenes: [name, what you'll see, the room] ----------
+const SCENES = {
+  "Play it through": {
+    live: ["Full round", "You vote, Joel picks the card, you write a fake. Bots do the rest. Grant's bot waits about 12s in case you play him on the laptop.", () => picking()],
+    liveD: ["Full round, you're the Dasher", "You pick the card, start the vote and pick a favourite.", () => picking({ dasherId: "sam", dashed: { joel: 1, sam: 1 } })],
+    final: ["Final round (gamble)", "Send your fake, then gamble it.", () => picking({ dashed: { joel: 2, sam: 2, grant: 2, uri: 2, ben: 2 } })]
+  },
+  "Before the game": {
+    home: ["Home page", "Starting a game here makes a pretend room.", null],
+    lobby: ["Lobby", "You're the host. Press Start and the bots play a whole game.", () => lobby()],
+    lobby10: ["Lobby, 10 players", "Press Start to play a full game with 10.", () => crowd(lobby())]
+  },
+  "Category vote and card": {
+    cv: ["Category vote", "Bots vote within a few seconds.", () => picking()],
+    cvWin: ["Clear winner", "", () => picking({ catVotes: { sam: "words", grant: "words", uri: "words", ben: "dates", joel: "random" } })],
+    cvDash: ["Tie, the Dasher decides", "", () => picking({ catVotes: { sam: "people", grant: "people", uri: "dates", joel: "dates", ben: "movies" } })],
+    cvTie: ["Tie, the wheel decides", "", () => picking({ catVotes: { sam: "people", grant: "people", uri: "dates", ben: "dates", joel: "movies" } })],
+    cvRand: ["Random wins", "", () => picking({ catVotes: { sam: "random", grant: "random", uri: "random", ben: "words", joel: "initials" } })],
+    choose: ["You pick the card", "", () => choosing(CHOICES.words)],
+    chooseMix: ["You pick from 3 mixed cards", "", () => choosing(CHOICES.mixed, { pick: { tally: { random: 3 }, how: "win", reason: "win", cat: "random", slices: [["random", 1]], at: now() - 9000, end: now() - 3000 } })],
+    watch: ["Joel picks the card", "", () => choosing(CHOICES.words, { dasherId: "joel" })]
+  },
+  "Writing": {
+    write: ["Writing", "Uri and Ben are already in.", () => baseRoom({ fakes: { uri: FAKES.uri, ben: FAKES.ben }, writeEnds: now() + 170000 })],
+    write35: ["Writing, 35 seconds left", "The alarm goes off at 30, the countdown at 10.", () => baseRoom({ fakes: { uri: FAKES.uri, ben: FAKES.ben }, writeEnds: now() + 35000 })],
+    judge: ["You're the Dasher, judging", "Mark anything close enough, then start the vote.", () => baseRoom({ hb: 1, phase: "judging", dasherId: "sam", fakes: { grant: FAKES.grant, uri: FAKES.uri, ben: "A dodgy politician who's too clever to get caught.", joel: "A tiny shovel for eating soup." } })]
+  },
+  "Voting": {
+    read: ["Answers coming in", "", () => { const o = options(), t = now(), e = t + readPlan(o).total; return baseRoom({ hb: 1, phase: "voting", fakes: FAKES, options: o, readAt: t, readEnds: e, voteEnds: e + 90000 }); }],
+    vote: ["Voting", "", () => baseRoom({ phase: "voting", fakes: FAKES, options: options(), votes: { uri: "real", ben: "grant" }, voteEnds: now() + 85000 })],
+    vote35: ["Voting, 35 seconds left", "", () => baseRoom({ phase: "voting", fakes: FAKES, options: options(), votes: { uri: "real", ben: "grant" }, voteEnds: now() + 35000 })],
+    favD: ["You pick your favourite fake", "Everyone's voted. The reveal starts when you pick.", () => {
+      const f = { grant: FAKES.grant, uri: FAKES.uri, ben: FAKES.ben, joel: "A tiny shovel for eating soup." };
+      return baseRoom({ hb: 1, dasherId: "sam", phase: "voting", fakes: f, options: number([{ id: "real", t: CARD.a + "." }, ...Object.keys(f).map(id => ({ id, t: f[id] }))]), votes: { grant: "real", uri: "joel", ben: "uri", joel: "grant" }, readAt: now() - 60000, readEnds: now() - 50, voteEnds: now() + 90000 });
+    }]
+  },
+  "Reveal": {
+    reveal: ["Reveal", "Order and votes change every time.", () => { const o = options(), v = {}; WRITERS.forEach(id => { v[id] = shuffle(o.filter(x => x.id !== id))[0].id; }); return baseRoom({ phase: "voting", fakes: FAKES, options: o, votes: v, fav: "ben", voteEnds: now() + 60000 }); }],
+    finalRv: ["Reveal with gambles", "", () => baseRoom({ dashed: { joel: 2, sam: 2, grant: 2, uri: 2, ben: 2 }, allIn: true, bets: { sam: 2, grant: 3, uri: 2 }, fav: "ben", phase: "voting", fakes: FAKES, options: options(), votes: { sam: "grant", grant: "real", uri: "sam", ben: "sam" }, voteEnds: now() + 60000 })],
+    board: ["Leaderboard", "", () => board(baseRoom())],
+    board10: ["Leaderboard, 10 players", "", () => board(crowd(baseRoom()))]
+  },
+  "End of the game": {
+    end: ["Final scores and podium", "", () => baseRoom({ phase: "end", endAt: now() })],
+    end10: ["Final scores, 10 players", "", () => crowd(baseRoom({ phase: "end", endAt: now() }))],
+    after: ["Final screen", "", () => baseRoom({ phase: "end", endAt: now() - 600000 })],
+    wo2: ["Waffle-off, 2 tied", "You v Uri. From the podium, through the rules, into the writing.", () => woFull(2)],
+    wo3: ["Waffle-off, 3 tied", "You, Grant and Uri. Ben and Joel are the jury.", () => woFull(3)],
+    wo5: ["Waffle-off, everyone tied", "No jury, so you vote on each other's.", () => woFull(5)],
+    wo2w: ["Waffle-off writing, 2 tied", "", () => woWrite(2)],
+    wo5w: ["Waffle-off writing, everyone", "", () => woWrite(5)]
+  }
+};
+const FLAT = Object.assign({}, ...Object.values(SCENES));
+
+// ---------- bots ----------
+const plan = {};
+const due = (key, ms) => { const t = now(); if (plan[key] == null) { plan[key] = t + ms; return false; } if (plan[key] && t >= plan[key]) { plan[key] = 0; return true; } return false; };
+const secs = (r, k, d) => ((r.settings && r.settings[k]) || d) * 1000;
+const lastRound = r => Object.keys(r.players).every(id => ((r.dashed || {})[id] || 0) >= (r.turns || 1));
+const fakeFor = (r, k) => { const b = BANK[r.card.c] || BANK.words; return b[(r.round + k) % b.length] + (k >= b.length ? ", but only in Wales" : ""); };
+function botVotes(r, ids, realOdds) {
+  const opts = Object.values(r.options);
+  ids.forEach(id => {
+    if (id === "sam" || (r.votes || {})[id] || !due(`${r.round}|v|${id}`, 1500 + Math.random() * 4000 + (id === "grant" ? 12000 : 0))) return;
+    const mine = opts.filter(o => o.id !== id && o.id !== "real");
+    upd({ [`votes/${id}`]: Math.random() < realOdds || !mine.length ? "real" : mine[Math.floor(Math.random() * mine.length)].id });
+  });
+}
+function bots() {
+  const r = room(); if (!r || !r.players) return;
+  const t = now(), rd = r.round, order = Object.values(r.order || {}).filter(id => r.players[id]), slow = id => (id === "grant" ? 12000 : 0);
+  const canVote = r.phase === "voting" && r.options && (!r.readEnds || t >= r.readEnds);
+  if (r.wo && r.wo.live) {
+    const ids = (r.wo.ids || []).filter(id => r.players[id]), jury = order.filter(id => !ids.includes(id));
+    if (r.phase === "writing" && r.card) ids.forEach((id, k) => { if (id !== "sam" && !(r.fakes || {})[id] && due(`${rd}|w|${id}`, 2500 + Math.random() * 5000 + slow(id))) upd({ [`fakes/${id}`]: fakeFor(r, k) }); });
+    if (canVote) botVotes(r, jury.length ? jury : ids, 0.3);
+    return;
+  }
+  if (!r.hb) return;
+  const writers = order.filter(id => id !== r.dasherId);
+  if (r.phase === "picking" && !r.pick) order.forEach(id => { if (id !== "sam" && !(r.catVotes || {})[id] && due(`${rd}|c|${id}`, 1500 + Math.random() * 3000 + slow(id))) upd({ [`catVotes/${id}`]: shuffle(["words", "dates", "people", "movies", "initials", "random"])[0] }); });
+  if (r.phase === "choosing" && r.choices && r.dasherId !== "sam" && due(`${rd}|ch`, 6000)) upd({ card: shuffle(Object.values(r.choices))[0], choices: null, chooseEnds: null, phase: "writing", writeEnds: t + secs(r, "write", 180), allIn: lastRound(r) || null });
+  if (r.phase === "writing" && r.card) writers.forEach((id, k) => {
+    if (id === "sam" || (r.fakes || {})[id] || !due(`${rd}|w|${id}`, 2500 + Math.random() * 5000 + slow(id))) return;
+    upd({ [`fakes/${id}`]: fakeFor(r, k), ...(r.allIn ? { [`bets/${id}`]: [null, 2, 3][k % 3] } : {}) });
+  });
+  if (r.phase === "judging" && r.dasherId !== "sam" && due(`${rd}|j`, 2500)) {
+    const dot = x => x.replace(/\.?$/, "."), opts = number([{ id: "real", t: dot(r.card.a) }, ...Object.entries(r.fakes || {}).filter(([id]) => r.players[id]).map(([id, x]) => ({ id, t: dot(x) }))]), e = t + readPlan(opts).total;
+    upd({ phase: "voting", options: opts, votes: null, close: null, readAt: t, readEnds: e, voteEnds: e + secs(r, "vote", 90) });
+  }
+  if (canVote) {
+    botVotes(r, writers.filter(id => !(r.close || {})[id]), 0.35);
+    const fakes = Object.values(r.options).filter(o => o.id !== "real");
+    if (r.dasherId && r.dasherId !== "sam" && !r.fav && fakes.length && due(`${rd}|fav`, 3000)) upd({ fav: shuffle(fakes)[0].id });
+  }
+}
+setInterval(bots, 300);
+
+// ---------- the three screens ----------
+const DEVS = {
+  phone: { w: 390, h: 800, id: "sam", tv: false, who: "Sam's phone" },
+  laptop: { w: 1280, h: 800, id: "grant", tv: false, who: "Grant's laptop" },
+  tv: { w: 1920, h: 1080, id: "tvscreen", tv: true, who: "The TV" }
+};
+const $ = id => document.getElementById(id), stage = $("stage");
+const hash = new URLSearchParams(location.hash.slice(1));
+let view = DEVS[hash.get("view")] || hash.get("view") === "all" ? hash.get("view") : "phone", scene = FLAT[hash.get("scene")] ? hash.get("scene") : "live", GAME = "";
+Object.entries(DEVS).forEach(([k, d]) => {
+  d.el = document.createElement("div"); d.el.className = `dev ${k}`;
+  d.el.innerHTML = `<div class="bez"><div class="scr"><iframe title="${d.who}"></iframe></div></div><div class="who">${d.who}</div>`;
+  stage.appendChild(d.el);
+  d.f = d.el.querySelector("iframe"); d.f.style.width = d.w + "px"; d.f.style.height = d.h + "px";
+});
+function fail(msg) { const e = $("err"); if (!e.textContent.includes(msg)) e.textContent += (e.textContent ? "\n" : "") + msg; e.classList.add("on"); }
+window.__fail = fail;
+// Runs before the game in each frame: its own identity (not saved anywhere), sound volume, and errors sent up to the red bar
+function prelude(d) {
+  return `<script>(function(){var m={waffle_id:${JSON.stringify(d.id)},waffle_name:${JSON.stringify(NAMES[d.id] || "")}};
+    Storage.prototype.getItem=function(k){return k in m?m[k]:null};Storage.prototype.setItem=function(k,v){m[k]=String(v)};Storage.prototype.removeItem=function(k){delete m[k]};
+    history.replaceState=function(){};${scene === "home" ? "" : `window.__TV=${d.tv};`}
+    addEventListener("error",function(e){if(e.message)parent.__fail(${JSON.stringify(d.who)}+": "+e.message+(e.lineno>20?" (about line "+(e.lineno-9)+")":""))});
+    addEventListener("unhandledrejection",function(e){parent.__fail(${JSON.stringify(d.who)}+": "+(e.reason&&e.reason.message||e.reason))});
+    var ce=console.error;console.error=function(x){ce.apply(console,arguments);if(x&&x.stack)parent.__fail(${JSON.stringify(d.who)}+": "+x.message)};
+    var D=Object.getOwnPropertyDescriptor(BaseAudioContext.prototype,"destination");
+    Object.defineProperty(BaseAudioContext.prototype,"destination",{get:function(){if(!this.__m){this.__m=this.createGain();this.__m.connect(D.get.call(this));this.__m.gain.value=window.__vol==null?1:window.__vol;}return this.__m;}});
+    var AC=window.AudioContext;window.AudioContext=function(){var c=new AC();window.__ctx=c;return c;};window.AudioContext.prototype=AC.prototype;
+  })();<\/script>`;
+}
+const FB = /import \{([^}]*)\} from "https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+\/firebase-app\.js";\s*import \{([^}]*)\} from "https:\/\/www\.gstatic\.com\/firebasejs\/[^"]+\/firebase-database\.js";/;
+async function loadGame() {
+  const src = await (await fetch("/index.html")).text(), m = src.match(FB);
+  if (!m) { GAME = ""; fail("Can't find the two Firebase import lines in index.html, so the preview won't run it (it would use the real database)."); return; }
+  const missing = (m[1] + "," + m[2]).split(",").map(x => x.trim()).filter(x => x && !MOCKFB[x]);
+  if (missing.length) fail(`The pretend Firebase in preview/index.html doesn't have: ${missing.join(", ")}`);
+  GAME = src.replace(FB, () => `const {${m[1]},${m[2]}} = parent.MOCKFB;`)
+    .replace("`${location.origin}${location.pathname}?room=${code}`", "`https://timetowaffle.netlify.app/?room=${code}`")
+    .replace('location.href = location.pathname + "?demo"', 'parent.open("/index.html?demo")');
+}
+function loadFrames() { // the room stays as it is
+  subs.length = 0;
+  return Promise.all(Object.values(DEVS).map(d => new Promise(res => { d.f.onload = res; d.f.srcdoc = GAME ? GAME.replace("<head>", () => "<head>" + prelude(d)) : ""; })));
+}
+
+// ---------- layout ----------
+const place = (k, x, y, s) => { const d = DEVS[k], scr = d.el.querySelector(".scr"); s = Math.max(0.05, s); d.f.style.transform = `scale(${s})`; scr.style.width = d.w * s + "px"; scr.style.height = d.h * s + "px"; d.el.style.transform = `translate(${x}px,${y}px)`; return d.w * s + 18; };
+function fit() {
+  const P = 14, L = 18 + 28, W = stage.clientWidth - 2 * P - 6, H = stage.clientHeight - 2 * P; // L = bezel + label
+  const size = (k, w, h) => Math.min(1, (w - 18) / DEVS[k].w, (h - L) / DEVS[k].h);
+  Object.entries(DEVS).forEach(([k, d]) => d.el.classList.toggle("on", view === "all" || k === view));
+  if (view !== "all") { const d = DEVS[view], s = size(view, W, H); place(view, P + (W - d.w * s - 18) / 2, P + Math.max(0, (H - d.h * s - L) / 2), s); return; }
+  if (W > H) { // phone on the left, TV over laptop on the right
+    const pw = place("phone", P, P, size("phone", W * 0.4, H)) + 24, th = H * 0.55, ts = size("tv", W - pw, th);
+    place("tv", P + pw, P, ts); const top = DEVS.tv.h * ts + L + 6; place("laptop", P + pw, P + top, size("laptop", W - pw, H - top));
+  } else { // narrow pane: TV on top, phone and laptop under it
+    const ts = size("tv", W, H * 0.42), top = DEVS.tv.h * ts + L + 6; place("tv", P, P, ts);
+    const pw = place("phone", P, P + top, size("phone", W * 0.45, H - top)) + 20; place("laptop", P + pw, P + top, size("laptop", W - pw, H - top));
+  }
+}
+addEventListener("resize", fit); new ResizeObserver(fit).observe(stage);
+function vols() { Object.entries(DEVS).forEach(([k, d]) => { try { const w = d.f.contentWindow, v = k === view || (view === "all" && k !== "laptop") ? 1 : 0; w.__vol = v; if (w.__ctx && w.__ctx.__m) w.__ctx.__m.gain.value = v; } catch (e) {} }); }
+setInterval(vols, 500);
+
+// ---------- controls ----------
+const remember = () => history.replaceState(null, "", `#scene=${scene}&view=${view}`);
+function show(v) { view = v; document.querySelectorAll("[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === v)); fit(); vols(); remember(); }
+async function play(k) {
+  if (!FLAT[k]) throw new Error(`No scene called ${k}. Try: ${Object.keys(FLAT).join(", ")}`);
+  const swap = (scene === "home") !== (k === "home") || k === "home"; scene = k; $("scene").value = k; $("note").textContent = FLAT[k][1]; $("note").style.display = FLAT[k][1] ? "" : "none"; remember();
+  Object.keys(plan).forEach(x => delete plan[x]);
+  if (k === "home") ROOT = {};
+  else { if (swap) MOCKFB.set({ path: "rooms/DEMO" }, lobby()); }
+  if (swap) await loadFrames();
+  if (k !== "home") MOCKFB.set({ path: "rooms/DEMO" }, FLAT[k][2]());
+}
+$("scene").innerHTML = Object.entries(SCENES).map(([g, s]) => `<optgroup label="${g}">${Object.entries(s).map(([k, x]) => `<option value="${k}">${x[0]}</option>`).join("")}</optgroup>`).join("");
+$("scene").addEventListener("change", e => play(e.target.value));
+$("replay").addEventListener("click", () => play(scene));
+$("views").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) show(b.dataset.v); });
+addEventListener("hashchange", () => { const q = new URLSearchParams(location.hash.slice(1)); if (q.get("view") && q.get("view") !== view) show(q.get("view")); if (FLAT[q.get("scene")] && q.get("scene") !== scene) play(q.get("scene")); });
+
+// ---------- live updates ----------
+const stamp = word => { $("live").textContent = `${word} ${new Date().toLocaleTimeString("en-GB")}`; $("live").classList.remove("off"); };
+async function watch(seen) {
+  for (;;) {
+    try {
+      const s = await (await fetch("/__changes?" + (seen ? `${seen.game}-${seen.preview}` : ""))).json();
+      if (seen && s.preview !== seen.preview) { location.reload(); return; }
+      if (seen && s.game !== seen.game) { $("err").textContent = ""; $("err").classList.remove("on"); await loadGame(); await loadFrames(); stamp("Updated"); }
+      if ($("live").classList.contains("off")) stamp("Live");
+      seen = s;
+    } catch (e) { $("live").textContent = "Preview server stopped"; $("live").classList.add("off"); await new Promise(r => setTimeout(r, 1500)); }
+  }
+}
+(async () => {
+  const seen = await (await fetch("/__changes")).json();
+  show(view); setAt("rooms/DEMO", lobby()); await loadGame(); await loadFrames(); await play(scene); stamp("Live"); watch(seen);
+})();
+</script>
+</body>
+</html>
