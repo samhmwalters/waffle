@@ -7,7 +7,7 @@ const HEROES = {
   Grant: { alias: "The Whopper", c: "#2AA5F0", d: "#1467B8", l: "#8AD3FF", skin: "#F0B08A", sh: "#CC8060" },
   Uri: { alias: "Doctor Codswallop", c: "#FF5C9E", d: "#C22768", l: "#FFA9CC", skin: "#C98A5E", sh: "#9F6440" },
   Ben: { alias: "The Mighty Blag", c: "#45BF55", d: "#1F8038", l: "#9BE59B", skin: "#F6C39F", sh: "#D7966F" },
-  Joel: { alias: "The Dasher", c: "#FF7A2B", d: "#C9430C", l: "#FFB681", skin: "#EBAE86", sh: "#C47F58" },
+  Joel: { alias: "Pants-on-Fire", c: "#FF7A2B", d: "#C9430C", l: "#FFB681", skin: "#EBAE86", sh: "#C47F58" },
 };
 const pg = (pts, f, x = "") => `<polygon points="${pts}" fill="${f}" ${x}/>`, pa = (d, f, x = "") => `<path d="${d}" fill="${f}" ${x}/>`;
 const ln = (d, w, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;

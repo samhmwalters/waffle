@@ -57,6 +57,20 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}
 #wipe.go i{animation:cape 1.5s cubic-bezier(.6,.05,.35,.95)}#wipe.go i:nth-child(2){animation-delay:.09s}#wipe.go i:nth-child(3){animation-delay:.18s}
 @keyframes cape{0%{transform:translateX(-125%)}42%{transform:translateX(0);animation-timing-function:cubic-bezier(.3,.1,.5,1)}100%{transform:translateX(125%)}}
 
+/* lobby: one panel each, like picking a fighter. A new one shoves the others along */
+.lb-w{display:grid;grid-auto-rows:1fr;background:var(--ink)}
+.lb{display:flex;min-width:0;background:var(--ink);transform:skewX(-5deg)}
+.lb-s{flex:0 1 0;min-width:0;position:relative;overflow:hidden;background:var(--c);transition:flex-grow .6s cubic-bezier(.3,1.25,.5,1),margin .6s}
+.lb-s.in{flex-grow:var(--g,1);margin:var(--gap) calc(var(--gap)/2) 0}
+.lb-s>*{position:absolute;transform:skewX(5deg)}
+.lb-s svg{height:100%;aspect-ratio:460/480;width:auto;position:absolute;left:50%;bottom:0;translate:-50% 0}
+.lb-h{left:0;right:0;top:0;bottom:var(--foot)}.lb-s.in .lb-h{animation:up .7s cubic-bezier(.2,.8,.3,1) .12s backwards}
+.lb-n{left:-20px;right:-20px;bottom:0;height:var(--foot);background:var(--ink);display:grid;align-content:center;text-align:center;line-height:1.08;white-space:nowrap}
+.lb-s:first-child .lb-n{translate:12px 0}.tv .lb-s:first-child .lb-n{translate:30px 0}
+.lb-n small{color:var(--gold);font-size:.46em;display:block}
+.lb-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.lb-seg button{background:#ffffff1f;color:var(--cream);padding:9px 0 10px;font-size:18px;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}.lb-seg .on{background:var(--cream);color:var(--ink)}
+
 /* form */
 .f{width:100%;min-width:0;background:var(--cream);color:var(--ink);clip-path:polygon(0 0,100% 0,97.5% 100%,2.5% 100%);padding:10px 24px 11px;font-size:25px;line-height:1.2;outline:none;cursor:text}
 .f::placeholder{color:#17101c80}.f:focus{background:#fff}
@@ -76,7 +90,7 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}
 WIPE_AT = 720;
 // biggest size that fits: names can be 12 letters long
 const cx = document.createElement("canvas").getContext("2d");
-const fitTo = (t, w, max) => { cx.font = "100px Shrikhand"; return Math.floor(Math.min(max, w / cx.measureText(t).width * 100)); };
+const KAN = "italic 900 100px Kanit", fitTo = (t, w, max, f = "100px Shrikhand") => { cx.font = f; return Math.floor(Math.min(max, w / cx.measureText(t).width * 100)); };
 const sky = c => document.getElementById("app").style.setProperty("--sky", c);
 const stamp = w => [...w].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("");
 const H = (n, w, x, y, o = {}, extra = "") => `<div class="${o.wrap || ""}" ${extra} style="position:absolute;width:${w}px;left:${x}px;bottom:${y}px;z-index:${o.z || 1}">${hero(n, { ...o, cls: "breathe " + (o.cls || "") })}</div>`;
@@ -99,6 +113,28 @@ const LOOK = {
       <div class="slam" data-at="1000" data-shake="1150" style="left:0;right:0;top:26px;text-align:center;z-index:5"><h1 class="big ex" style="font-size:${fitTo("Waffle", 322, 112)}px;transform:rotate(-5deg)">Waffle</h1></div>
       <div class="band" style="left:0;right:0;bottom:0;height:min(292px,41vh);clip-path:polygon(0 26px,100% 0,100% 100%,0 100%);z-index:6"></div>
       <div style="left:20px;right:20px;bottom:10px;display:grid;gap:10px;z-index:7"><input class="f" value="Sam" aria-label="Your name" maxlength="12"><button class="btn" data-tap data-go="lobby">Start a game</button><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input class="f" placeholder="Got a code?" aria-label="Room code" maxlength="4"><button class="btn s" data-tap>Join</button></div><button class="txt">Never played? Watch a round</button></div></div>`;
+  },
+  lobby() {
+    sky("#0B8F96");
+    const many = PLAYERS.length > 6, per = !TV && many ? Math.ceil(PLAYERS.length / 2) : PLAYERS.length, W = (TV ? 1860 : 390) / per; // phones go to two rows after six
+    const one = (n, i) => `<div class="lb-s" data-at="${900 + i * 1050}" data-snd="slam" style="--c:${HEROES[n].d};${!TV && !many && !i ? "--g:1.7" : ""}"><div class="lb-h">${hero(n, { cls: "breathe", ex: i % 2 ? "flat" : "smug" })}</div><p class="lb-n" style="font-size:${fitTo(n, W - (TV ? 40 : 14) - (i % per ? 0 : TV ? 24 : 16), TV ? 62 : 19, KAN)}px">${n}${TV && !many ? `<small>${HEROES[n].alias}</small>` : ""}</p></div>`;
+    const row = st => { let o = ""; for (let i = 0; i < PLAYERS.length; i += per) o += `<div class="lb">${PLAYERS.slice(i, i + per).map((n, k) => one(n, i + k)).join("")}</div>`; return `<div class="lb-w" style="${st}">${o}</div>`; };
+    return TV ? `<div class="sc">${waffle("#19A6AC", "#129AA0", "right:-60px;top:-190px;width:900px").replace('class="wf"', 'class="wf sway"')}
+      <div class="left" data-at="100" style="left:84px;top:84px"><p class="pl g" style="font-size:44px">On your phone, go to</p><p style="font-size:82px;line-height:1.1;margin-top:20px">timetowaffle<br>.netlify.app</p></div>
+      <div class="right" data-at="300" style="right:90px;top:56px;text-align:right"><p class="pl g" style="font-size:44px">and type in</p></div>
+      <div class="slam" data-at="500" data-snd="slam" data-shake="650" style="right:96px;top:104px"><h1 class="big ex" style="font-size:${fitTo(CODE, 860, 350)}px;transform:rotate(-3deg)">${CODE}</h1></div>
+      ${row(`left:-30px;right:-30px;bottom:-2px;height:602px;--gap:16px;--foot:${many ? 96 : 138}px`)}</div>`
+      : `<div class="sc">${waffle("#19A6AC", "#129AA0", "right:-110px;top:-120px;width:380px").replace('class="wf"', 'class="wf sway"')}
+      <div class="left" data-at="100" style="left:18px;top:18px"><p class="pl g" style="font-size:18px">Room code</p></div>
+      <div class="slam" data-at="400" data-shake="550" style="left:18px;top:44px"><h1 class="big ex" style="font-size:${fitTo(CODE, 158, 90)}px;transform:rotate(-3deg)">${CODE}</h1></div>
+      <button class="btn s" data-tap style="right:12px;top:66px;font-size:20px;background:var(--gold);color:var(--ink);padding:12px 22px 13px">Send the link</button>
+      <p class="left" data-at="700" style="left:20px;top:148px;font-size:20px;line-height:1.1">You are <span class="big" style="font-size:29px;color:var(--gold);display:inline-block;padding-left:3px">${HEROES.Sam.alias}</span></p>
+      ${row(`left:-14px;right:-14px;top:190px;bottom:232px;--gap:7px;--foot:${many ? 28 : 36}px`)}
+      <div class="band" style="left:0;right:0;bottom:0;height:233px"></div>
+      <div style="left:20px;right:20px;bottom:8px;display:grid;gap:9px"><p style="font-size:18px;line-height:1.1;display:flex;justify-content:space-between">Turns as the Dasher <span style="color:var(--gold)" data-rounds>${PLAYERS.length} rounds</span></p>
+        <div class="lb-seg">${["Once", "Twice", "3 times"].map((t, i) => `<button data-tap="one" data-n="${i + 1}" class="${i ? "" : "on"}">${t}</button>`).join("")}</div>
+        <button class="btn" data-tap>Start the game</button>
+        <div style="display:flex;justify-content:space-between"><button class="txt" style="width:auto">Settings</button><button class="txt" style="width:auto">Leave</button></div></div></div>`;
   },
   fake() { return reveal(ANS[0]); },
   real() { return reveal(ANS[2]); },
@@ -158,8 +194,9 @@ function reveal(a) {
       <div class="pop" data-at="${A + 2800}" style="right:14px;top:168px;z-index:7">${waffle("#FFC01E", "#F79A0A", "width:98px;position:relative", `<div><span class="big ex" style="font-size:52px">+2</span></div>`)}</div></div>`;
   return a3 + a1 + paper;
 }
-for (const s of ["lobby", "cats", "write", "hurry", "vote", "board"]) LOOK[s] = LOOK.home; // not drawn yet
-document.fonts.load("100px Shrikhand").then(start, start);
+document.addEventListener("click", e => { const b = e.target.closest("[data-n]"); if (b) document.querySelector("[data-rounds]").textContent = b.dataset.n * PLAYERS.length + " rounds"; });
+for (const s of ["cats", "write", "hurry", "vote", "board"]) LOOK[s] = LOOK.home; // not drawn yet
+Promise.all([document.fonts.load("100px Shrikhand"), document.fonts.load(KAN)]).then(start, start);
 </script>
 </body>
 </html>

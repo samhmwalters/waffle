@@ -41,7 +41,7 @@ const LOOKS = {
   shifty: ["1. Shifty", "Everything's alive, and everything's lying. You're all toppings, the timer is syrup, and even the words have shifty eyes."],
   smackdown: ["2. Smackdown", "Lying as a fight. Everything's tilted, slams in and shakes. The timer is a health bar, and fooling people is a combo."],
   daily: ["3. The Daily Waffle", "You're all hacks on a trashy tabloid, making up stories. The TV writes headlines about whoever's being slow."],
-  heroes: ["4. Masked", "Everyone's a superhero with a secret. Tell a good enough lie and nobody knows it's you, until the mask comes off. Just the home page and the reveal so far.", ["home", "fake", "real"]],
+  heroes: ["4. Masked", "Everyone's a superhero with a secret. Tell a good enough lie and nobody knows it's you, until the mask comes off. Just the home page, the lobby and the reveal so far.", ["home", "lobby", "fake", "real"]],
 };
 const scenesOf = l => SCENES.filter(s => !LOOKS[l][2] || LOOKS[l][2].includes(s[0])); // a look can have only some pages
 const SCENES = [["home", "Home", 11], ["lobby", "Lobby", 13], ["cats", "Category vote", 13], ["write", "Writing", 17], ["hurry", "Last 10 seconds", 11], ["vote", "Voting", 14], ["fake", "Reveal: a fake", 20], ["real", "Reveal: the real one", 19], ["board", "Leaderboard", 13]];
