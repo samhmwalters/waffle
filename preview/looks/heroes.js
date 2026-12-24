@@ -195,3 +195,15 @@ function city(t, w = 1920, h = 620, seed = 7, k = 1, sx = [.6, .36]) {
 }
 // The sun, the moon and the points: all waffles
 const waffle = (c, d, st = "", inner = "") => `<div class="wf" style="${st}"><svg viewBox="-100 -100 200 200" aria-hidden="true"><circle r="98" fill="${d}"/><clipPath id="wfc"><circle r="86"/></clipPath><g clip-path="url(#wfc)" transform="rotate(-14)">${[-2, -1, 0, 1, 2].map(i => [-2, -1, 0, 1, 2].map(j => `<rect x="${i * 40 - 16}" y="${j * 40 - 16}" width="32" height="32" rx="5" fill="${c}"/>`).join("")).join("")}</g></svg>${inner}</div>`;
+
+// The six categories, each with its colour and a picture
+const lets = (x, y, t, z, f) => `<text x="${x}" y="${y}" font-family="Shrikhand" font-size="${z}" text-anchor="middle" fill="${f}">${t}</text>`;
+const CAT = {
+  Words: { c: "#F2401F", art: pa("M-92 -58Q-46 -78 0 -52V66Q-46 42 -92 60Z", CREAM) + pa("M92 -58Q46 -78 0 -52V66Q46 42 92 60Z", "#E0CFA4") + pa("M-100 -50V76Q-46 56 0 82Q46 56 100 76V-50L92 -58V60Q46 42 0 66Q-46 42 -92 60V-58Z", INK) + ln("M-74 -34Q-46 -44 -20 -34M-74 -8Q-46 -18 -20 -8M-74 18Q-46 8 -34 12M20 -34Q46 -44 74 -34M20 -8Q46 -18 74 -8M20 18Q34 10 48 12", 8) },
+  Acronyms: { c: "#1D74E8", art: [[-64, 14, -9, "W", CREAM], [0, -20, 4, "T", "#FFC01E"], [64, 16, -5, "H", CREAM]].map(([x, y, a, t, f]) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-32" y="-40" width="72" height="88" rx="9" fill="${INK}"/><rect x="-37" y="-46" width="72" height="88" rx="9" fill="${f}"/>${lets(-2, 22, t, 62, INK)}</g>`).join("") },
+  Dates: { c: "#0FA958", art: `<g transform="rotate(-6)"><rect x="-66" y="-62" width="148" height="152" rx="12" fill="${INK}"/><rect x="-76" y="-72" width="148" height="152" rx="12" fill="${CREAM}"/><path d="M-76 -28V-60Q-76 -72 -64 -72H60Q72 -72 72 -60V-28Z" fill="#F2401F"/>${ln("M-40 -88V-54M36 -88V-54", 13)}${lets(-2, 60, "13", 92, INK)}</g>` },
+  Movies: { c: "#8B45F0", art: `<rect x="-80" y="-18" width="164" height="104" rx="8" fill="${INK}"/><rect x="-88" y="-26" width="164" height="104" rx="8" fill="${CREAM}"/>${ln("M-68 6H56M-68 32H56M-68 58H4", 8)}<g transform="rotate(-14 -88 -32)"><rect x="-88" y="-62" width="170" height="32" fill="${INK}"/>${[0, 1, 2, 3].map(i => pg(`${-76 + i * 42},-30 ${-58 + i * 42},-62 ${-37 + i * 42},-62 ${-55 + i * 42},-30`, CREAM)).join("")}</g>` },
+  People: { c: "#F08A00", art: pa("M-84 92Q-80 30 -28 24H28Q80 30 84 92Z", INK) + pa("M-46 -30Q-46 -84 0 -84Q46 -84 46 -30Q46 34 0 40Q-46 34 -46 -30Z", CREAM) + pa("M8 -84Q46 -80 46 -30Q46 34 4 40Q28 0 8 -84Z", "#E0CFA4") + lets(-2, 12, "?", 84, INK) },
+  Random: { c: "#0B8F96", art: pg("0,-90 82,-48 0,-6 -82,-48", CREAM) + pg("-82,-48 0,-6 0,90 -82,46", "#FFC01E") + pg("82,-48 0,-6 0,90 82,46", "#E58A00") + [[0, -48, 15, 8]].concat([[-58, 0, 9, 12], [-24, 50, 9, 12], [22, 10, 9, 12], [42, 24, 9, 12], [62, 34, 9, 12]].filter((_, i) => i !== 3)).map(([x, y, a, b]) => `<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${INK}"/>`).join("") },
+};
+const icon = (c, st = "") => `<svg class="ic" viewBox="-104 -104 208 208" style="${st}" aria-hidden="true">${CAT[c].art}</svg>`;

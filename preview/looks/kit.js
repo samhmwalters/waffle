@@ -28,7 +28,7 @@ const BOARD = [
   { n: "Uri", from: 3, to: 5, a: 4, b: 3 },
   { n: "Joel", from: 4, to: 4, a: 3, b: 4 },
 ];
-const CLOCKS = { cats: [26, 30], write: [168, 180], hurry: [9, 180], vote: [84, 90] }; // seconds left, out of
+const CLOCKS = { cats: [26, 30], tie: [26, 30], write: [168, 180], hurry: [9, 180], vote: [84, 90] }; // seconds left, out of
 
 let timers = [], scene = "", clockEnd = 0, clockAll = 1;
 const at = (ms, fn) => timers.push(setTimeout(fn, ms));

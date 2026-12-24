@@ -22,7 +22,7 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}
 .wf{aspect-ratio:1}.wf svg{width:100%;height:100%;display:block}.wf>div{position:absolute;inset:0;display:grid;place-items:center}
 .hero{display:block;overflow:visible}
 .hero .mask{transform-box:fill-box;transform-origin:50% 50%}
-.sil polygon,.sil path,.sil circle,.sil ellipse,.sil rect{fill:var(--ink)!important}.sil path[stroke]{stroke:var(--ink)!important}.sil circle[stroke]{stroke:var(--ink)}.sil .glow{fill:#fff!important}
+.sil polygon,.sil path,.sil circle,.sil ellipse,.sil rect{fill:var(--ink)!important}.sil path[stroke]{stroke:var(--ink)!important}.sil circle[stroke]{stroke:var(--ink)}.sil text{fill:var(--ink)}.sil .glow{fill:#fff!important}
 .pl{display:inline-block;background:var(--ink);color:var(--cream);clip-path:polygon(0 8%,100% 0,calc(100% - .5em) 100%,.35em 94%);padding:.16em 1em .2em .9em;line-height:1.15;white-space:nowrap}
 .pl.g{background:var(--gold);color:var(--ink)}.pl.w{background:var(--cream);color:var(--ink)}
 .band{background:var(--ink)}
@@ -71,14 +71,36 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}
 .lb-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .lb-seg button{background:#ffffff1f;color:var(--cream);padding:9px 0 10px;font-size:18px;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}.lb-seg .on{background:var(--cream);color:var(--ink)}
 
+/* the category vote: six panels. The winner shoves the rest off the screen */
+.cv{display:flex;background:var(--ink);transform:skewX(-5deg);transition:bottom .5s cubic-bezier(.5,0,.2,1)}
+.phone .cv{flex-direction:column;transform:skewY(-3deg);box-shadow:0 34px 0 var(--ink)}
+.cv-s{flex:1 1 0;min-width:0;min-height:0;position:relative;overflow:hidden;background:var(--c);margin:16px 8px;padding:0;color:var(--cream);transition:flex-grow .7s cubic-bezier(.6,0,.2,1),margin .7s}
+.phone .cv-s{margin:3px 0}
+.cv-s.gone{flex-grow:.0001;margin-left:0;margin-right:0}.phone .cv-s.gone{margin:0}
+.tv .cv-s:first-child .cv-in{translate:8px 0}.tv .cv-s:last-child .cv-in{translate:-16px 0}
+.cv-s::after{content:"";position:absolute;inset:0;background:var(--ink);opacity:0}.cv-s.dim::after{opacity:.62}
+.cv-in{position:absolute;inset:0;transform:skewX(5deg)}.phone .cv-in{transform:skewY(3deg);display:flex;align-items:center;gap:12px;padding:0 14px 0 18px}
+.tv .cv-in .ic{position:absolute;left:50%;top:26px;width:210px;margin-left:-105px}.phone .cv-in .ic{height:min(58px,78%);aspect-ratio:1;flex:none}
+.tv .cv-in b{position:absolute;left:0;right:0;top:244px;text-align:center;font:400 49px/1.2 Shrikhand}.phone .cv-in b{font:400 27px/1 Shrikhand}
+.cv-f{--jc:center}.tv .cv-f{position:absolute;left:24px;right:24px;top:338px}.phone .cv-f{margin-left:auto;display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end;max-width:190px}
+.cv-m{position:relative;overflow:hidden;display:block;flex:none;clip-path:polygon(10% 0,100% 0,90% 100%,0 100%)}
+.cv-m svg{position:absolute;left:50%;translate:-50% 0;top:4%;height:150%;width:auto;aspect-ratio:460/480}
+.cv-m.wait{background:#ffffff24!important}
+.cv-r{transition:translate .5s cubic-bezier(.5,0,.8,.4)}.cv-r.off{translate:0 320px}
+.clk{border-radius:50%;background:var(--ink);display:grid;place-items:center}.clk .wf{position:absolute;inset:5%;mask:conic-gradient(#000 calc(var(--t)*1turn),transparent 0)}.clk span{position:relative}
+.tick{animation:tk .3s}@keyframes tk{40%{scale:1.14}}
+.cv-c{position:relative;background:var(--cream);border-radius:9%/7%;box-shadow:0 0 0 .05em var(--ink),.12em .12em 0 var(--ink);padding:.12em;animation:bob 1.6s ease-in-out infinite alternate;aspect-ratio:3/4}
+.cv-c i{display:block;height:100%;border-radius:7%/5%;background:repeating-linear-gradient(90deg,#17101c33 0 .06em,transparent .06em .32em),repeating-linear-gradient(0deg,#17101c33 0 .06em,transparent .06em .32em),var(--c)}
+@keyframes bob{to{transform:translateY(-.12em) rotate(1.5deg)}}
+
 /* choosing a hero */
-.ch-g{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:min(100px,14.3vh);gap:7px}
-.ch-t{position:relative;overflow:hidden;background:var(--c);clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);padding:0;transition:transform .12s}
-.ch-t svg{position:absolute;left:50%;translate:-50% 0;top:4%;height:135%;width:auto;aspect-ratio:460/480}
-.ch-t.on{background:var(--cream)}.ch-t:active{transform:scale(.94)}
-.ch-t.no{background:#ffffff1a;cursor:default}.ch-t.no svg{opacity:.45}
-.ch-t span{position:absolute;left:0;right:0;bottom:0;padding:1px 4px 3px;font-size:13px;background:var(--ink);color:var(--cream);white-space:nowrap}
-.ch-t.nope{animation:nope .35s}@keyframes nope{25%{translate:-6px 0}50%{translate:6px 0}75%{translate:-3px 0}}
+.hp-g{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:min(100px,14.3vh);gap:7px}
+.hp-t{position:relative;overflow:hidden;background:var(--c);clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);padding:0;transition:transform .12s}
+.hp-t svg{position:absolute;left:50%;translate:-50% 0;top:4%;height:135%;width:auto;aspect-ratio:460/480}
+.hp-t.on{background:var(--cream)}.hp-t:active{transform:scale(.94)}
+.hp-t.no{background:#ffffff1a;cursor:default}.hp-t.no svg{opacity:.45}
+.hp-t span{position:absolute;left:0;right:0;bottom:0;padding:1px 4px 3px;font-size:13px;background:var(--ink);color:var(--cream);white-space:nowrap}
+.hp-t.nope{animation:nope .35s}@keyframes nope{25%{translate:-6px 0}50%{translate:6px 0}75%{translate:-3px 0}}
 .qr{display:block;width:100%;height:100%}
 
 /* form */
@@ -152,7 +174,7 @@ const LOOK = {
       <div class="band" style="left:0;right:0;bottom:0;height:233px"></div>
       <div style="left:20px;right:20px;bottom:8px;display:grid;gap:9px"><p style="font-size:18px;line-height:1.1;display:flex;justify-content:space-between">Turns as the Dasher <span style="color:var(--gold)" data-rounds>${n} rounds</span></p>
         <div class="lb-seg">${["Once", "Twice", "3 times"].map((t, i) => `<button data-tap="one" data-n="${i + 1}" class="${i ? "" : "on"}">${t}</button>`).join("")}</div>
-        <button class="btn" data-tap>Start the game</button>
+        <button class="btn" data-tap data-go="cats">Start the game</button>
         <div style="display:flex;justify-content:space-between"><button class="txt" style="width:auto">Settings</button><button class="txt" style="width:auto">Leave</button></div></div></div>`;
   },
   // Sam's phone picks, and the TV changes as he does it. Taken ones say who's got them
@@ -161,33 +183,105 @@ const LOOK = {
     const owner = c => Object.keys(CHAR).find(p => p !== "Sam" && PLAYERS.includes(p) && CHAR[p] === c);
     return `<div class="sc" id="chosen">${chosen()}</div>
       <div class="band" style="left:0;right:0;bottom:0;height:calc(3*min(100px,14.3vh) + 122px);clip-path:polygon(0 18px,100% 0,100% 100%,0 100%);z-index:6"></div>
-      <div style="left:14px;right:14px;bottom:10px;z-index:7;display:grid;gap:9px"><div class="ch-g">${Object.keys(HEROES).map(c => { const o = owner(c); return `<button class="ch-t ${o ? "no" : ""} ${CHAR.Sam === c ? "on" : ""}" data-c="${c}" style="--c:${panel(c)}" aria-label="${HEROES[c].alias}${o ? ", taken by " + o : ""}">${hero(c, { cls: o ? "sil" : "" })}${o ? `<span style="font-size:${fitTo(o, 66, 13, KAN)}px">${o}</span>` : ""}</button>`; }).join("")}</div>
+      <div style="left:14px;right:14px;bottom:10px;z-index:7;display:grid;gap:9px"><div class="hp-g">${Object.keys(HEROES).map(c => { const o = owner(c); return `<button class="hp-t ${o ? "no" : ""} ${CHAR.Sam === c ? "on" : ""}" data-c="${c}" style="--c:${panel(c)}" aria-label="${HEROES[c].alias}${o ? ", taken by " + o : ""}">${hero(c, { cls: o ? "sil" : "" })}${o ? `<span style="font-size:${fitTo(o, 66, 13, KAN)}px">${o}</span>` : ""}</button>`; }).join("")}</div>
       <button class="btn" data-local="lobby">That's me</button></div>`;
   },
   fake() { return reveal(ANS[0]); },
   real() { return reveal(ANS[2]); },
 };
+const card = (n, w, ms, o = {}) => { cx.font = KAN; const f = Math.min(w * .22, w * 1.06 / (cx.measureText(n).width / 100 + .9)), tight = f < w * .22; return `<div class="up" data-at="${ms}" data-snd="pop" style="position:relative;width:${w}px"><div style="background:${panel(n)};clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);height:${w * .92}px;position:relative;overflow:hidden">${hero(n, { ...o, st: `position:absolute;width:${w * 1.12}px;left:${-w * .06}px;top:${w * .04}px` })}</div><p class="pl" style="font-size:${f}px;position:absolute;left:-4%;bottom:-6%;${tight ? "padding-left:.45em;padding-right:.45em" : ""}">${n}</p></div>`; };
+// a crowd of cards in a W by H space, in however many rows makes them biggest
+const crew = (l, ms, gap, W, H, max, g, o, most = 2) => { const size = r => { const per = Math.ceil(l.length / r); return Math.min(max, (W - (per - 1) * g) / per, (H - (r - 1) * g) / r / .92); }; let r = 1; for (let i = 2; i <= most; i++) if (size(i) > size(r)) r = i; return `<div style="display:grid;grid-template-columns:repeat(${Math.ceil(l.length / r)},max-content);gap:${g}px;justify-content:var(--jc,start)">${l.map((n, i) => card(n, size(r), ms + i * gap, o)).join("")}</div>`; };
+const mini = (n, w, ms, cls = "") => `<i class="cv-m pop" data-at="${ms}" style="width:${w}px;height:${w}px;background:${panel(n)}">${hero(n, { cls })}</i>`; // just a face, for phones
 const JOIN = "https://timetowaffle.netlify.app?room=" + CODE; // the game's own join link. No slash before the ?, which keeps the QR code a size smaller
 const chosen = () => { const h = who("Sam"), [a, ...b] = h.alias.split(" "), l = b.length ? [a, b.join(" ")] : [a]; sky(panel("Sam"));
   return `${waffle(h.d, h.d, "right:-90px;top:-30px;width:400px;opacity:.55")}<div class="up in" style="right:-46px;bottom:calc(3*min(100px,14.3vh) + 92px);height:min(400px,calc(100vh - 3*min(100px,14.3vh) - 112px));aspect-ratio:460/480">${hero("Sam", { ex: "smug", cls: "breathe", st: "height:100%;width:100%" })}</div>
   <div class="slam in" style="left:16px;bottom:calc(3*min(100px,14.3vh) + 160px);z-index:5"><h1 class="big ex" style="line-height:.98;transform:rotate(-4deg)">${l.map(w => `<span style="display:block;font-size:${fitTo(w, 250, 62)}px">${w}</span>`).join("")}</h1></div>
   <div class="left in" style="left:14px;bottom:calc(3*min(100px,14.3vh) + 122px);z-index:7"><p class="pl g" style="font-size:18px">${h.line}</p></div>`; };
-const chan = new BroadcastChannel("waffle-look"); // tells the TV what the phone picked
+const chan = { postMessage: m => { if (parent !== window) for (let i = 0; i < parent.length; i++) if (parent[i] !== window) parent[i].postMessage(m, "*"); } }; // tells the TV in the same preview what the phone picked
 function choose(c) {
   CHAR.Sam = c;
   const box = document.getElementById("chosen"); if (box) box.innerHTML = chosen();
-  document.querySelectorAll(".ch-t").forEach(b => b.classList.toggle("on", b.dataset.c === c));
+  document.querySelectorAll(".hp-t").forEach(b => b.classList.toggle("on", b.dataset.c === c));
   const s = document.querySelector('.lb-s[data-p="Sam"]'); if (!s) return;
   s.style.setProperty("--c", panel("Sam")); const h = s.querySelector(".lb-h"); h.innerHTML = hero("Sam", { cls: "breathe", ex: "smug" });
   h.style.animation = "none"; void h.offsetWidth; h.style.animation = ""; const a = s.querySelector("small"); if (a) a.textContent = who("Sam").alias; snd("slam");
 }
-chan.onmessage = e => choose(e.data);
+window.addEventListener("message", e => { if (typeof e.data !== "string" || e.origin !== location.origin) return; const v = e.data.split("vote:")[1]; if (HEROES[e.data]) choose(e.data); else if (CAT[v] && !counted && document.getElementById("cvs")) cast("Sam", v); });
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-c]"), l = e.target.closest("[data-local]"), me = e.target.closest('.phone .lb-s[data-p="Sam"]');
   if (t) { if (t.classList.contains("no")) { t.classList.remove("nope"); void t.offsetWidth; t.classList.add("nope"); snd("tick", true); } else { snd("pop", true); choose(t.dataset.c); chan.postMessage(t.dataset.c); } }
   if (l || me) { const s = me ? "pick" : l.dataset.local; if (s === "lobby") quickLobby = true; go(s); } // only the phone changes page, the TV stays on the lobby
 });
 let quickLobby = false; const slowLobby = LOOK.lobby; LOOK.lobby = q => { const k = q || quickLobby; quickLobby = false; return slowLobby(k); };
+/* The category vote, by the real game's rules: votes are secret until everyone's in. Most votes wins. In a tie the Dasher's
+   vote decides, or luck does if they voted for something else. Tapping Sam's phone changes his vote, and the TV follows. */
+const DASH = "Joel", extra = PLAYERS.slice(5), ballot = {};
+const VOTESETS = {
+  cats: () => ({ Grant: "Words", Ben: "Words", Sam: "Words", Uri: "Movies", Joel: "People", Jess: "Words", Mo: "Movies", Priya: "Random", Tom: "Words", "Aunty Carol": "Movies", Alexander: "Dates", Nan: "Dates" }),
+  tie: () => ({ Grant: "Words", Ben: "Words", Sam: "Movies", Uri: "Movies", Joel: "People", ...Object.fromEntries(extra.map((n, i) => [n, i === extra.length - 1 && i % 2 === 0 ? "Dates" : ["Words", "Movies"][i % 2]])) }),
+};
+const put = html => { app().insertAdjacentHTML("beforeend", html); wake(app().lastElementChild); };
+const wake = el => [el, ...el.querySelectorAll("[data-at]")].forEach(e => { if (e.dataset.at && !e.classList.contains("in")) at(+e.dataset.at, () => { e.classList.add("in"); if (e.dataset.snd) snd(e.dataset.snd); }); });
+function say(t) { const h = document.getElementById("cvt"); if (!h) return; h.textContent = t; h.style.fontSize = fitTo(t, TV ? 1480 : 340, TV ? 150 : 50) + "px"; h.classList.remove("in"); void h.offsetWidth; h.classList.add("in"); snd("slam"); }
+function vote(kind) {
+  sky("#E0327A");
+  Object.keys(ballot).forEach(n => delete ballot[n]); const plan = VOTESETS[kind](), n = PLAYERS.length;
+  const order = [...PLAYERS.filter(p => p !== "Sam"), "Sam"], step = Math.min(850, 5200 / n), T1 = 1900 + n * step + 900;
+  order.forEach((p, i) => at(1900 + i * step, () => { if (!ballot[p]) cast(p, plan[p]); }));
+  at(T1, count);
+  const ask = "What are we lying about?", mw = Math.min(46, (354 - (n - 1) * 4) / n);
+  const seat = p => TV ? `<div data-seat="${p}">${card(p, Math.min(168, (1500 - (n - 1) * 14) / n), 500, { cls: "sil" })}</div>` : `<div data-seat="${p}">${mini(p, mw, 500, "sil").replace('cv-m pop', 'cv-m wait pop')}</div>`;
+  return `<div class="sc" id="cvs">${waffle("#EC4A8C", "#E63E82", TV ? "left:-160px;top:-330px;width:900px" : "left:-90px;top:-120px;width:340px")}
+    <h1 id="cvt" class="big ex slam" data-at="150" data-snd="slam" style="left:${TV ? 84 : 16}px;top:${TV ? 62 : 24}px;font-size:${TV ? fitTo(ask, 1480, 150) : 33}px;transform:rotate(-2deg);${TV ? "" : "white-space:normal;width:270px;line-height:1"}">${ask}</h1>
+    <div class="clk pop" data-at="400" style="${TV ? "right:80px;top:26px;width:200px;height:200px" : "right:14px;top:14px;width:78px;height:78px"}">${waffle("#FFC01E", "#F79A0A")}<span class="big ex" data-clock="s" style="font-size:${TV ? 96 : 38}px"></span></div>
+    <div class="cv" style="left:${TV ? -30 : 0}px;right:${TV ? -30 : 0}px;top:${TV ? 252 : 116}px;bottom:${TV ? 236 : 92}px">${Object.keys(CAT).map((c, i) => `<${TV ? "div" : "button"} class="cv-s ${TV ? "up" : "left"}" data-at="${300 + i * 110}" data-cv="${c}" style="--c:${CAT[c].c}"><span class="cv-in">${icon(c)}<b>${c}</b><span class="cv-f"></span></span></${TV ? "div" : "button"}>`).join("")}</div>
+    <div class="band cv-r" style="left:0;right:0;bottom:0;height:${TV ? 238 : 96}px;z-index:4;${TV ? "" : "clip-path:polygon(0 10px,100% 0,100% 100%,0 100%)"}"></div>
+    <div class="cv-r" style="left:${TV ? 84 : 16}px;right:${TV ? 60 : 12}px;bottom:${TV ? 34 : 12}px;z-index:5;display:flex;${TV ? "align-items:flex-end;gap:26px" : "flex-direction:column;gap:5px"}"><p style="font-size:${TV ? 50 : 17}px;line-height:1.02;${TV ? "width:190px;padding-bottom:22px;flex:none" : ""}"><span id="cvn" style="color:var(--gold)">0 of ${n}</span> voted</p><div style="display:flex;gap:${TV ? 14 : 4}px">${order.slice().sort((a, b) => PLAYERS.indexOf(a) - PLAYERS.indexOf(b)).map(seat).join("")}</div></div></div>`;
+}
+function cast(p, c) {
+  const first = !ballot[p], seat = document.querySelector(`[data-seat="${p}"]`); ballot[p] = c;
+  if (seat && first) { const old = seat.firstElementChild, w = parseFloat(old.style.width); seat.innerHTML = TV ? card(p, w, 0, { ex: "smug" }).replace('class="up"', 'class="slam in"') : mini(p, w, 0).replace("cv-m pop", "cv-m pop in"); snd("pop"); }
+  const k = document.getElementById("cvn"); if (k) k.textContent = `${Object.keys(ballot).length} of ${PLAYERS.length}`;
+  if (!TV && p === "Sam") document.querySelectorAll(".cv-s").forEach(b => { b.querySelector(".cv-f").innerHTML = b.dataset.cv === c ? mini("Sam", 44, 0).replace("cv-m pop", "cv-m pop in") : ""; });
+}
+let counted = false;
+function count() {
+  counted = true; const by = {}, n = PLAYERS.length; PLAYERS.forEach(p => (by[ballot[p]] = by[ballot[p]] || []).push(p));
+  const most = Math.max(...Object.values(by).map(l => l.length)), top = Object.keys(CAT).filter(c => by[c] && by[c].length === most), dash = top.includes(ballot[DASH]);
+  const luck = top[(n * 7 + most) % top.length], win = top.length === 1 ? top[0] : dash ? ballot[DASH] : luck, gap = Math.min(260, 2200 / n);
+  say("The votes are in"); document.querySelectorAll(".cv-r").forEach(e => e.classList.add("off")); document.querySelector(".clk").remove();
+  document.querySelector(".cv").style.bottom = TV ? "-10px" : "-14px";
+  let k = 0; document.querySelectorAll(".cv-s").forEach(b => { const l = by[b.dataset.cv] || [], f = b.querySelector(".cv-f"), ms = 700 + k * gap; k += l.length; if (!l.length) { f.innerHTML = ""; return; }
+    f.innerHTML = TV ? crew(l, ms, gap, 276, 450, 150, 12, { ex: "smug" }, 5) : l.map((p, i) => mini(p, l.length > 4 ? 29 : 42, ms + i * gap)).join(""); wake(f); });
+  const T2 = 700 + n * gap + 1300, panels = f => document.querySelectorAll(".cv-s").forEach(f), only = keep => panels(b => b.classList.toggle("gone", !keep.includes(b.dataset.cv)));
+  const flood = ms => { at(ms, () => { panels(b => b.classList.remove("dim")); only([win]); snd("whoosh"); }); at(ms + 620, () => put(lit(win))); };
+  if (top.length === 1) return flood(T2);
+  at(T2, () => { say("It's a tie!"); only(top); });
+  if (dash) { at(T2 + 1700, () => { say(`${DASH} breaks the tie!`); panels(b => b.classList.toggle("dim", b.dataset.cv !== win)); }); return flood(T2 + 3300); }
+  // luck: the light hops between the tied ones, slower and slower, and stops on the winner
+  at(T2 + 1500, () => say("Pot luck…")); let ms = T2 + 2300, hops = 11, i = (top.indexOf(win) - hops % top.length + top.length * 9) % top.length;
+  for (let h = 0; h <= hops; h++) { const on = top[(i + h) % top.length]; at(ms, () => { panels(b => b.classList.toggle("dim", b.dataset.cv !== on)); snd("tick"); }); ms += 90 + h * h * 4.5; }
+  flood(ms + 500);
+}
+// the winner: a waffle signal over the city, and the Dasher off to pick a card
+const lit = c => { const col = CAT[c].c, mix = p => `color-mix(in srgb, ${col} ${p}%, ${INK})`, cards = w => [0, 1, 2].map(i => `<div class="up in" style="animation-delay:${.9 + i * .15}s"><div class="cv-c" style="--c:${col};font-size:${w * .5}px;width:${w}px;animation-delay:${i * -.5}s"><i></i></div></div>`).join("");
+  return TV ? `<div class="sc" style="--sky:${col}">${city([mix(86), mix(68), INK, "#FFC01E"], 1920, 620, 31, 1.1, [.94, .5]).replace('class="city"', 'class="city" style="position:absolute;left:0;top:460px;width:1920px;height:620px"')}
+    <div class="pop in" style="left:810px;top:20px;width:800px;height:800px">${waffle("#FFC01E", "#F79A0A", "position:absolute;inset:0", `<div>${icon(c, "width:60%;transform:rotate(-6deg)")}</div>`)}</div>
+    <div class="up in" style="right:-70px;bottom:-10px;width:580px;animation-delay:.35s">${hero(DASH, { cls: "breathe", ex: "smug" })}</div>
+    <div class="left in" style="left:84px;top:96px;animation-delay:.2s"><p class="pl g" style="font-size:50px">Tonight we're lying about</p></div>
+    <div class="slam in" style="left:84px;top:176px"><h1 class="big ex" style="font-size:${fitTo(c + "!", 900, 290)}px;transform:rotate(-4deg)">${c}!</h1></div>
+    <div class="left in" style="left:84px;top:620px;animation-delay:.7s"><p class="pl" style="font-size:50px">${DASH}'s picking a card</p></div>
+    <div style="left:96px;bottom:44px;display:flex;gap:38px">${cards(208)}</div></div>`
+  : `<div class="sc" style="--sky:${col}">${city([mix(86), mix(68), INK, "#FFC01E"], 780, 420, 31, .62, [.9, .1]).replace('class="city"', 'class="city" style="position:absolute;left:0;bottom:120px;width:100%;height:300px"')}
+    <div class="pop in" style="left:-46px;top:min(196px,25vh);width:330px;height:330px">${waffle("#FFC01E", "#F79A0A", "position:absolute;inset:0", `<div>${icon(c, "width:60%;transform:rotate(-6deg)")}</div>`)}</div>
+    <div class="up in" style="right:-48px;bottom:140px;width:min(276px,36vh);animation-delay:.35s">${hero(DASH, { cls: "breathe", ex: "smug" })}</div>
+    <div class="left in" style="left:16px;top:26px;animation-delay:.2s"><p class="pl g" style="font-size:21px">Tonight we're lying about</p></div>
+    <div class="slam in" style="left:16px;top:64px"><h1 class="big ex" style="font-size:${fitTo(c + "!", 330, 110)}px;transform:rotate(-4deg)">${c}!</h1></div>
+    <div class="band" style="left:0;right:0;bottom:0;height:166px;clip-path:polygon(0 26px,100% 0,100% 100%,0 100%)"></div>
+    <div style="left:18px;right:22px;bottom:20px;display:flex;align-items:flex-end;justify-content:space-between"><div class="left in" style="animation-delay:.7s"><p style="font-size:22px;line-height:1.08;white-space:nowrap">${DASH}'s picking<br>a card</p><p style="font-size:16px;color:var(--gold);margin-top:7px">Get your lies ready</p></div><div style="display:flex;gap:11px">${cards(50)}</div></div></div>`; };
+document.addEventListener("click", e => { const b = e.target.closest("button[data-cv]"); if (b && !counted) { snd("pop", true); cast("Sam", b.dataset.cv); chan.postMessage("vote:" + b.dataset.cv); } });
+LOOK.cats = () => { counted = false; return vote("cats"); }; LOOK.tie = () => { counted = false; return vote("tie"); };
 /* Same beats as the real game: read it, who believes it (P), "Real… or waffle?" (S), the paper's verdict (V),
    then a black shape on a spotlight, and at A the lights come on and the mask comes off. */
 function reveal(a) {
@@ -197,9 +291,6 @@ function reveal(a) {
   at(V + 1400, () => { document.querySelectorAll(".a1").forEach(e => e.remove()); const s = document.querySelector(".a3"); if (s) s.style.visibility = "visible"; });
   at(A, () => { const h = document.querySelector(".a3 .hero"); if (h) h.classList.remove("sil"); document.querySelectorAll(".q").forEach(e => e.remove()); snd("ding"); });
   if (!real) at(A + 700, () => { const h = document.querySelector(".a3 .star"); if (h) h.classList.add("off"); snd("whoosh"); });
-  const card = (n, w, ms, o) => { cx.font = KAN; const f = Math.min(w * .22, w * 1.06 / (cx.measureText(n).width / 100 + .9)), tight = f < w * .22; return `<div class="up" data-at="${ms}" data-snd="pop" style="position:relative;width:${w}px"><div style="background:${panel(n)};clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);height:${w * .92}px;position:relative;overflow:hidden">${hero(n, { ...o, st: `position:absolute;width:${w * 1.12}px;left:${-w * .06}px;top:${w * .04}px` })}</div><p class="pl" style="font-size:${f}px;position:absolute;left:-4%;bottom:-6%;${tight ? "padding-left:.45em;padding-right:.45em" : ""}">${n}</p></div>`; };
-  // a crowd of cards in a W by H space: one or two rows, whichever makes them bigger
-  const crew = (l, ms, gap, W, H, max, g, o) => { const size = r => { const per = Math.ceil(l.length / r); return Math.min(max, (W - (per - 1) * g) / per, (H - (r - 1) * g) / r / .92); }, r = size(2) > size(1) ? 2 : 1; return `<div style="display:grid;grid-template-columns:repeat(${Math.ceil(l.length / r)},max-content);gap:${g}px">${l.map((n, i) => card(n, size(r), ms + i * gap, o)).join("")}</div>`; };
   const many = a.got.length > 3, crowd = lost.length > 3, LG = Math.min(450, 2600 / lost.length);
   const a1 = TV ? `<div class="sc a1">${waffle("#5242E0", "#4535D4", "right:210px;top:60px;width:760px")}
       ${city(TOWN.night, 1920, 620, 19, 1.1, [.52, .1]).replace('class="city"', 'class="city" style="position:absolute;left:0;top:460px;width:1920px;height:620px"')}
@@ -255,7 +346,7 @@ function reveal(a) {
   return (some || a3) + a1 + paper;
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-n]"); if (b) document.querySelector("[data-rounds]").textContent = b.dataset.n * PLAYERS.length + " rounds"; });
-for (const s of ["cats", "write", "hurry", "vote", "board"]) LOOK[s] = LOOK.home; // not drawn yet
+for (const s of ["write", "hurry", "vote", "board"]) LOOK[s] = LOOK.home; // not drawn yet
 Promise.all([document.fonts.load("100px Shrikhand"), document.fonts.load(KAN)]).then(start, start);
 </script>
 </body>
