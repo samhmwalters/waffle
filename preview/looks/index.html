@@ -42,10 +42,10 @@ const LOOKS = {
   shifty: ["1. Shifty", "Everything's alive, and everything's lying. You're all toppings, the timer is syrup, and even the words have shifty eyes."],
   smackdown: ["2. Smackdown", "Lying as a fight. Everything's tilted, slams in and shakes. The timer is a health bar, and fooling people is a combo."],
   daily: ["3. The Daily Waffle", "You're all hacks on a trashy tabloid, making up stories. The TV writes headlines about whoever's being slow."],
-  heroes: ["4. Masked", "Everyone's a superhero with a secret. Tell a good enough lie and nobody knows it's you, until the mask comes off. The lobby, choosing a hero, the category vote, writing and the reveal, for 5 to 12 players.", ["home", "lobby", "pick", "cats", "tie", "write", "hurry", "fake", "real"]],
+  heroes: ["4. Masked", "Everyone's a superhero with a secret. Tell a good enough lie and nobody knows it's you, until the mask comes off. The lobby, choosing a hero, the category vote, writing, voting and the reveal, for 5 to 12 players.", ["home", "lobby", "pick", "cats", "tie", "write", "hurry", "read", "vote", "fake", "real"]],
 };
-const scenesOf = l => SCENES.filter(s => LOOKS[l][2] ? LOOKS[l][2].includes(s[0]) : !["pick", "tie"].includes(s[0])); // a look can have only some pages
-const SCENES = [["home", "Home", 11], ["lobby", "Lobby", 14], ["pick", "Choosing a hero", 14], ["cats", "Category vote", 17], ["tie", "Category vote: a tie", 22], ["write", "Writing", 22], ["hurry", "Last 10 seconds", 12], ["vote", "Voting", 14], ["fake", "Reveal: a fake", 20], ["real", "Reveal: the real one", 19], ["board", "Leaderboard", 13]];
+const scenesOf = l => SCENES.filter(s => LOOKS[l][2] ? LOOKS[l][2].includes(s[0]) : !["pick", "tie", "read"].includes(s[0])); // a look can have only some pages
+const SCENES = [["home", "Home", 11], ["lobby", "Lobby", 14], ["pick", "Choosing a hero", 14], ["cats", "Category vote", 17], ["tie", "Category vote: a tie", 22], ["write", "Writing", 22], ["hurry", "Last 10 seconds", 12], ["read", "The lies come in", 22], ["vote", "Voting", 14], ["fake", "Reveal: a fake", 23], ["real", "Reveal: the real one", 22], ["board", "Leaderboard", 13]];
 const $ = id => document.getElementById(id), tv = $("tv"), ph = $("ph");
 const hash = new URLSearchParams(location.hash.slice(1));
 let look = LOOKS[hash.get("look")] ? hash.get("look") : "shifty", scene = hash.get("scene") || "home", view = hash.get("view") || "both";
@@ -77,7 +77,8 @@ function next() {
   clearTimeout(timer);
   if (!playing) return;
   const S = scenesOf(look), i = S.findIndex(s => s[0] === scene);
-  timer = setTimeout(() => jump(S[(i + 1) % S.length][0]), S[i][2] * 1000);
+  const read = scene === "read"; // the reading rolls straight into the vote, so skip the separate voting page
+  timer = setTimeout(() => jump(S[(i + (read ? 2 : 1)) % S.length][0]), read ? tv.contentWindow.playMs || 36000 : S[i][2] * 1000);
 }
 function fit() {
   const s = $("stage"), W = s.clientWidth - 44, H = Math.max(420, s.clientHeight - 40), wide = W > 820;

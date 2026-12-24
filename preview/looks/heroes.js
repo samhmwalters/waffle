@@ -182,6 +182,8 @@ function hero(n, { ex = "flat", mask = true, cls = "", st = "" } = {}) {
 }
 // Whoever wrote the answer, before we know: a hood, a cape and two eyes
 const mystery = (st = "") => `<svg class="hero" viewBox="0 0 460 480" preserveAspectRatio="xMidYMax meet" style="${st}" aria-hidden="true">${pa("M230 34Q142 70 138 190L72 250L20 480L-10 760H470L440 480L388 250L322 190Q318 70 230 34Z", INK)}${pa("M230 96Q178 118 172 196Q190 250 230 262Q270 250 288 196Q282 118 230 96Z", "#07040A")}<g class="blink">${pg("176,186 220,200 214,220 186,212", "#fff")}${pg("284,186 240,200 246,220 274,212", "#fff")}</g></svg>`;
+// the same figure, but the cloak has a hem, so it can be lifted off someone
+const cloak = (st = "") => `<svg class="hero" viewBox="0 0 460 480" preserveAspectRatio="xMidYMax meet" style="${st}" aria-hidden="true">${pa("M230 34Q142 70 138 190L72 250L20 480L2 552Q34 522 74 550T150 548T230 552T310 548T386 552T458 548L440 480L388 250L322 190Q318 70 230 34Z", INK)}${pa("M230 96Q178 118 172 196Q190 250 230 262Q270 250 288 196Q282 118 230 96Z", "#07040A")}<g class="blink">${pg("176,186 220,200 214,220 186,212", "#fff")}${pg("284,186 240,200 246,220 274,212", "#fff")}</g></svg>`;
 
 // Waffle City. t = [far, mid, near] colours. Windows are waffles, and there's a toaster, a fork and a syrup tower.
 function city(t, w = 1920, h = 620, seed = 7, k = 1, sx = [.6, .36]) {
