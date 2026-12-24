@@ -151,6 +151,24 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}
 /* the final round: the waffle signal */
 .fr-b{position:absolute;inset:0;visibility:hidden}.fr-b.on{visibility:visible}.fr-h{position:absolute}.fr-h svg{width:100%;height:auto;display:block}
 .fr-h svg{filter:brightness(0)}.lit .fr-h svg{filter:none}
+/* the gamble: you're on a stack of waffles, and it gets taller and wobblier the more you bet */
+.gm{z-index:4;overflow:hidden;background:var(--g)}.gm>*{position:absolute}
+.gm-f{inset:0;z-index:0}.gm-f.in{animation:gm-f .5s cubic-bezier(.4,0,.6,1) backwards}@keyframes gm-f{from{clip-path:circle(0 at var(--x) var(--y))}to{clip-path:circle(150% at var(--x) var(--y))}}
+.gm-l{display:flex;align-items:center;gap:10px;background:var(--cream);color:var(--ink);clip-path:polygon(0 0,100% 5%,98.5% 100%,.8% 95%);height:44px;padding:0 8px 0 14px}
+.gm-l span{flex:1;min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;line-height:1.1}.gm-l button{flex:none;background:var(--ink);color:var(--cream);font-size:15px;padding:5px 14px 7px;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}
+.gm-k{transform-origin:50% 100%}.gm-k.w2{animation:gm-k 1.5s ease-in-out infinite alternate}.gm-k.w3{--a:3.4deg;animation:gm-k .62s ease-in-out infinite alternate}@keyframes gm-k{from{transform:rotate(calc(var(--a,1.4deg)*-1))}to{transform:rotate(var(--a,1.4deg))}}
+.gm-k>*{position:absolute}.gm-w{transition:translate .4s cubic-bezier(.6,0,.9,.6)}.gm-w.in{animation:right .4s cubic-bezier(.15,.85,.3,1) backwards}.gm-w svg,.gm-p svg{display:block;width:100%}
+.gm-h{transition:bottom .42s cubic-bezier(.3,1.7,.5,1)}
+.gm-c{display:flex;gap:7px;background:var(--ink);padding:7px;transform:skewX(-5deg)}
+.gm-c button{flex:1 1 0;min-width:0;background:#ffffff1f;color:var(--cream);padding:0;transition:flex-grow .3s cubic-bezier(.3,1.5,.5,1)}.gm-c button>span{display:block;transform:skewX(5deg);font-size:18px;line-height:1.1;white-space:nowrap}.gm-c b{display:block;font:400 36px/1 Shrikhand}
+.gm-c .on{background:var(--gold);color:var(--ink);flex-grow:1.35}
+.gm-o{display:grid;grid-template-columns:1fr 1fr;gap:8px}.gm-o p{font-size:15px;line-height:1.05;padding:7px 8px 8px 16px;background:var(--cream);color:var(--ink);clip-path:polygon(2.5% 0,100% 0,97.5% 100%,0 100%)}.gm-o b{display:block;font-size:24px}.gm-o p+p{background:var(--ink);color:var(--cream)}
+.gm-p{position:absolute}.gm-p.in{animation:gm-p .5s cubic-bezier(.5,0,.8,.6) backwards}@keyframes gm-p{0%{translate:0 -700px;rotate:-20deg}80%{translate:0 0;rotate:0deg}90%{translate:0 -14px}}
+/* and in the reveal: the points multiply, or a burnt waffle lands on your head */
+.gm-x{transition:translate .45s cubic-bezier(.6,0,.9,.5)}
+.gm-m{transition:translate .32s cubic-bezier(.6,0,.9,.5)}
+.gm-b{left:32%;width:36%;top:4%;z-index:4;position:absolute}.gm-b.in{animation:gm-b .75s backwards}@keyframes gm-b{0%{translate:0 -260%;rotate:-60deg;animation-timing-function:cubic-bezier(.5,0,.9,.6)}50%{translate:0 0;rotate:0deg;animation-timing-function:ease-out}70%{translate:0 -16%;rotate:7deg;animation-timing-function:ease-in}100%{translate:0 0}}
+.un.out .gm-sq{transform-origin:50% 100%;animation:gm-sq .6s cubic-bezier(.2,.8,.3,1) forwards}@keyframes gm-sq{0%{transform:none}25%{transform:scale(1.16,.58)}60%{transform:scale(1.02,.78)}100%{transform:scale(1.05,.74)}}
 /* the winner: raining waffles */
 .wn-w{position:absolute;top:-14vh;z-index:0;animation:wn-w linear infinite}@keyframes wn-w{to{transform:translateY(130vh) rotate(500deg)}}
 
@@ -357,23 +375,24 @@ function block(t, W, H, max) {
   const go = (i, l) => { if (i === w.length) { const z = Math.min(H / l.length / .98, ...l.map(x => fitTo(x.trim(), W, max))); if (z > best.z) best = { z, l }; return; } if (l.length) go(i + 1, [...l.slice(0, -1), l[l.length - 1] + w[i]]); if (l.length < 3) go(i + 1, [...l, w[i]]); };
   go(0, []); return `<span style="display:block;font-size:${Math.floor(best.z)}px;line-height:.98">${best.l.join("<br>")}</span>`;
 }
-let sent = new Set(), hot = false;
+let sent = new Set(), hot = false, last = false; // last = the final round, where you can gamble
 const JEER = [n => `${n}'s in. Suspiciously quick.`, n => `${n}'s done. This'll be good.`, n => `${n}'s in. I can smell it from here.`, n => `${n}'s done. Bold.`, n => `${n}'s in. Oh dear.`, n => `${n}'s done. That was a choice.`];
 const heckle = t => { const e = document.getElementById("wrh"); if (e) { e.textContent = t; e.style.fontSize = fitTo(t, 1000, 50, KAN) + "px"; const b = e.closest(".wr-b"); b.classList.remove("in"); void b.offsetWidth; b.classList.add("in"); } };
 const dots = z => `<span class="wr-d" style="font-size:${z}px;right:7%;top:5%;z-index:2"><i></i><i></i><i></i></span>`;
 function writing() {
   sent = new Set(); hot = false; const [t, ask, hint] = PROMPT[TOPIC], n = WRITERS.length, c = CAT[TOPIC].c; sky(c);
-  const others = WRITERS.filter(p => p !== "Sam"), step = Math.min(3600, 15000 / others.length), order = [...others.slice(1), others[0]];
-  order.forEach((p, i) => at(4200 + i * step, () => hood(p)));
+  const others = WRITERS.filter(p => p !== "Sam"), t0 = last ? 3200 : 4200, step = Math.min(last ? 2400 : 3600, (last ? 12000 : 15000) / others.length), order = [...others.slice(1), others[0]];
+  order.forEach((p, i) => { at(t0 + i * step, () => hood(p)); if (last && i % 2 === 0) at(t0 + (i + .5) * step, () => pile(1, true)); });
   const lite = `color-mix(in srgb, ${c} 86%, #fff)`, lite2 = `color-mix(in srgb, ${c} 93%, #fff)`;
   if (!TV) return phoneWrite(t, ask, hint, waffle(lite, lite2, "right:-120px;top:250px;width:420px"));
   const W = 1980 / n;
   return `<div class="sc" id="wrs">${waffle(lite, lite2, "right:-160px;top:-300px;width:1050px").replace('class="wf"', 'class="wf sway"')}
-    <div class="left" data-at="150" style="left:84px;top:44px"><p class="pl g" style="font-size:46px">${ask}</p></div>
+    <div class="left" data-at="150" style="left:84px;top:44px"><p class="pl g" style="font-size:46px">${ask}</p>${last ? `<p class="pl" style="font-size:46px;margin-left:14px">Final round</p>` : ""}</div>
     <div class="slam" data-at="500" data-snd="slam" data-shake="650" style="left:84px;top:122px"><h1 class="big ex" style="transform:rotate(-2deg);transform-origin:0 50%">${block(t, 1440, 224, 270)}</h1></div>
     <div class="clk pop" data-at="800" style="right:76px;top:44px;width:270px;height:270px">${waffle("#FFC01E", "#F79A0A")}<span class="big ex" data-clock="m" style="font-size:80px"></span></div>
     <div class="up" data-at="1500" style="left:84px;top:372px">${card(DASH, 158, 0).replace('class="up"', 'class="up in"')}</div>
-    <div class="wr-b pop" data-at="1900" style="left:268px;top:392px;transform-origin:0 50%"><div style="padding:22px 56px 28px 62px;clip-path:polygon(24px 6%,100% 0,98.5% 100%,24px 94%,24px 62%,0 50%,24px 36%)"><p id="wrh" style="font-size:50px;line-height:1.1;white-space:nowrap">I know the answer. You lot don't.</p></div></div>
+    <div class="wr-b pop" data-at="1900" style="left:268px;top:392px;transform-origin:0 50%"><div style="padding:22px 56px 28px 62px;clip-path:polygon(24px 6%,100% 0,98.5% 100%,24px 94%,24px 62%,0 50%,24px 36%)"><p id="wrh" style="font-size:50px;line-height:1.1;white-space:nowrap">${last ? "Last one. Bet you can't fool them." : "I know the answer. You lot don't."}</p></div></div>
+    ${last ? `<div id="gmp" style="right:104px;bottom:488px;width:230px;height:1px;z-index:2"></div>` : ""}
     <div class="lb-w" style="left:-30px;right:-30px;bottom:-2px;height:512px;--gap:14px;--foot:${n > 7 ? 84 : 124}px"><div class="lb">${WRITERS.map((p, i) => `<div class="lb-s" data-at="${900 + i * 90}" data-w="${p}" style="--c:${panel(p)}"><div class="lb-h">${hero(p, { cls: "breathe" })}</div>${dots(Math.min(60, W * .17)).replace('class="', 'data-dots class="')}<p class="lb-n" style="font-size:${fitTo(p, W - 60 - (i ? 0 : 24), n > 7 ? 48 : 60, KAN)}px">${p}${n > 7 ? "" : "<small>Writing…</small>"}</p></div>`).join("")}</div></div></div>`;
 }
 const roster = w => `<div style="display:flex;gap:4px">${WRITERS.map(p => `<div data-w="${p}">${mini(p, w, 500).replace('cv-m pop', 'cv-m pop')}</div>`).join("")}</div>`;
@@ -383,11 +402,11 @@ function phoneWrite(t, ask, hint, sun) {
     <div class="left" data-at="100" style="left:12px;top:12px"><p class="pl g" style="font-size:${fitTo(ask, 214, 16, KAN)}px">${ask}</p></div>
     <div class="slam" data-at="300" style="left:16px;top:44px"><h1 class="big ex" style="transform:rotate(-2deg);transform-origin:0 50%">${block(t, innerWidth - 136, 62, 52)}</h1></div>
     <div class="clk pop" data-at="500" style="right:12px;top:14px;width:88px;height:88px">${waffle("#FFC01E", "#F79A0A")}<span class="big ex" data-clock="${hot ? "s" : "m"}" style="font-size:${hot ? 56 : 26}px"></span></div>
-    <div class="wr-b up" data-at="600" id="wrb" style="left:12px;right:14px;top:116px;z-index:4"><div id="wri" style="height:196px;padding:15px 18px 0;clip-path:polygon(0 2%,100% 0,98.5% 88%,60% 88.5%,52% 100%,49% 88.5%,1% 90%)">${typing(hint, hot ? "A man who reads the whole menu ou" : "")}</div></div>
+    <div class="wr-b up" data-at="600" id="wrb" style="left:12px;right:14px;top:116px;z-index:4"><div id="wri" style="height:196px;padding:15px 18px 0;clip-path:polygon(0 2%,100% 0,98.5% 88%,60% 88.5%,52% 100%,49% 88.5%,1% 90%)">${typing(hint, hot ? "A man who reads the whole menu ou" : last ? ANS.find(a => a.by === "Sam").t : "")}</div></div>
     <div id="wrme" class="up" data-at="750" style="left:0;right:0;top:300px;bottom:92px"><div class="${hot ? "panic" : ""}" style="position:absolute;inset:0">${meNow()}</div></div>
     <div id="wrn" style="left:0;right:0;bottom:112px;z-index:5;text-align:center"></div>
     <div class="band" style="left:0;right:0;bottom:0;height:98px;z-index:4;clip-path:polygon(0 10px,100% 0,100% 100%,0 100%)"></div>
-    <div style="left:16px;right:12px;bottom:12px;z-index:5;display:grid;gap:5px"><p style="font-size:17px;line-height:1.02"><span id="wrc" style="color:var(--gold)">0 of ${n}</span> lies in</p>${roster(Math.min(46, (358 - (n - 1) * 4) / n))}</div></div>`;
+    <div style="left:16px;right:12px;bottom:12px;z-index:5;display:grid;gap:5px"><p style="font-size:17px;line-height:1.02;display:flex;justify-content:space-between"><span><span id="wrc" style="color:var(--gold)">0 of ${n}</span> lies in</span><span id="gmn" style="padding-right:6px"></span></p>${roster(Math.min(46, (innerWidth - 32 - (n - 1) * 4) / n))}</div></div>`;
 }
 const typing = (hint, v = "") => `<textarea class="wr-t" maxlength="200" placeholder="${hint}. Make it sound real" aria-label="Your fake answer">${v}</textarea><button class="btn" data-send style="font-size:27px;padding:8px 16px 11px">Send it</button>`;
 const meNow = () => `<svg-wrap style="position:absolute;inset:0;display:grid;place-items:end center">${sent.has("Sam") ? mystery("height:100%;width:auto") : hero("Sam", { ex: hot ? "shock" : "smug", cls: "breathe", st: "height:100%;width:auto" })}</svg-wrap>`;
@@ -411,14 +430,65 @@ function sendMine(back) { // Sam's phone: send it, or change it
   i.innerHTML = back ? typing(hint, mine) : `<p style="height:100px;font-size:${mine.length > 110 ? 16 : mine.length > 60 ? 20 : 25}px;line-height:1.12;overflow:hidden"></p><button class="btn" data-unsend style="font-size:22px;padding:11px 16px 13px;background:var(--ink);color:var(--cream)">Change it</button>`;
   if (!back) i.querySelector("p").textContent = mine;
   hood("Sam", !back); const m = document.getElementById("wrme"); m.innerHTML = `<div style="position:absolute;inset:0">${meNow()}</div>`; m.classList.remove("in"); void m.offsetWidth; m.classList.add("in");
-  note(back ? "" : "Nobody knows it's you"); snd(back ? "pop" : "whoosh", true); chan.postMessage(back ? "unsent" : "sent");
+  if (last && !back) at(600, gamblePage);
+  note(back || last ? "" : "Nobody knows it's you"); snd(back ? "pop" : "whoosh", true); chan.postMessage(back ? "unsent" : "sent");
 }
 document.addEventListener("click", e => { if (e.target.closest("[data-send]")) sendMine(false); if (e.target.closest("[data-unsend]")) sendMine(true); });
 window.addEventListener("message", e => { if (e.origin !== location.origin || !["sent", "unsent"].includes(e.data) || !TV) return; hood("Sam", e.data === "sent"); if (hot) { const h = document.getElementById("hrh"); if (e.data === "sent" && h) { h.innerHTML = mystery(); h.className = ""; document.getElementById("hrn")?.remove(); document.querySelector(".hot")?.classList.remove("odd"); document.getElementById("hrt").textContent = "Phew. Got it."; } } });
-LOOK.write = writing;
+LOOK.write = () => { last = false; return writing(); };
+/* The gamble. Final round only, once you've sent your lie: same rules as the real game. Double: every vote counts 2, but lose 2
+   if nobody picks it. Triple: 3, or lose 4. You can change it until voting opens. The TV only ever shows how many have gambled. */
+const STAKE = { 1: ["Play safe", "#0B8F96", "1 point", "Lose nothing"], 2: ["Double", "#7A2FD6", "2 points", "Lose 2"], 3: ["Triple", "#E8261C", "3 points", "Lose 4"] };
+const slab = (n = 0) => `<svg viewBox="0 0 300 96" aria-hidden="true">${pa("M6 36V58Q6 92 150 92T294 58V36Z", "#D97A00")}${[-3, -2, -1, 0, 1, 2, 3].map(i => `<rect x="${150 + i * 40 - 10}" y="${66 - i * i * 1.7}" width="20" height="15" rx="4" fill="#A85A00"/>`).join("")}<clipPath id="slb${n}"><circle r="86"/></clipPath><g transform="translate(150 36) scale(1.47 .36)"><circle r="98" fill="#F79A0A"/><g clip-path="url(#slb${n})">${[-2, -1, 0, 1, 2].map(i => [-2, -1, 0, 1, 2].map(j => `<rect x="${i * 40 - 16}" y="${j * 40 - 16}" width="32" height="32" rx="5" fill="#FFC01E"/>`).join("")).join("")}</g></g></svg>`;
+let gamblers = 0, stake = 1, poked = false, spoke = 0;
+const EGG = ["Somebody's gambled. Brave or stupid?", "Another gambler. I love this bit.", "And another. This gets messy.", "More waffles. More tears."];
+function pile(d, talk) { // the TV's pile: one waffle for each person who's gambled, never who
+  gamblers += d; const n = document.getElementById("gmn"), e = document.getElementById("gmp"), t = gamblers ? `${gamblers} gambler${gamblers > 1 ? "s" : ""}` : ""; if (n) n.textContent = t;
+  if (!e) return; const h = Math.min(34, 200 / gamblers);
+  e.innerHTML = Array.from({ length: gamblers }, (_, i) => `<div class="gm-p ${d > 0 && i === gamblers - 1 ? "in" : ""}" style="left:${[0, 9, -7, 4][i % 4]}px;bottom:${i * h}px;width:230px;z-index:${i}">${slab(i)}</div>`).join("") + (t ? `<p class="pl g" style="position:absolute;right:254px;bottom:20px;font-size:44px">${t}</p>` : "");
+  if (d > 0) { snd("pop"); if (talk && Date.now() - spoke > 1500) { spoke = Date.now(); heckle(EGG[(gamblers - 1) % EGG.length]); } }
+}
+function gamblePage() { // Sam's phone
+  const w = document.getElementById("wrb"); if (!w || !sent.has("Sam")) return; document.getElementById("gm")?.remove();
+  const W = innerWidth, small = innerHeight < 720, T = small ? 130 : 204, B = 256, H = innerHeight - T - B, sw = Math.min(204, (H - 4) / 1.62), hw = sw * .95, x = W * .39, q = "Gamble your lie?";
+  w.insertAdjacentHTML("afterend", `<div id="gm" class="gm up in" style="inset:0;--g:${STAKE[stake][1]}"><div id="gmf" style="inset:0"></div>
+    ${waffle("#ffffff21", "#ffffff14", `left:${x - H * .62}px;top:${T + H * .42 - H * .62}px;width:${H * 1.24}px`)}
+    <p class="pl g" style="left:12px;top:12px;font-size:16px">Final round. Nobody sees this</p>
+    <h1 class="big ex" style="left:15px;top:${small ? 42 : 46}px;font-size:${small ? fitTo(q, W - 128, 40) : 51}px;transform:rotate(-2deg);transform-origin:0 50%">${small ? q : "Gamble<br>your lie?"}</h1>
+    <div class="clk" style="right:12px;top:${small ? 8 : 14}px;width:${small ? 70 : 88}px;height:${small ? 70 : 88}px">${waffle("#FFC01E", "#F79A0A")}<span class="big ex" data-clock="m" style="font-size:${small ? 21 : 26}px"></span></div>
+    <div class="gm-l" style="left:12px;right:12px;top:${small ? 84 : 152}px"><span></span><button data-relie>Change it</button></div>
+    <div class="gm-k" id="gmk" style="left:${x - sw / 2}px;bottom:${B}px;width:${sw}px;height:${H}px" data-sw="${sw}"><div class="gm-h" style="left:${(sw - hw) / 2}px;width:${hw}px;z-index:9"><div id="gmh">${cloak()}</div></div></div>
+    <div style="left:${x + sw / 2 + 6}px;right:6px;top:${T + H * .3}px;text-align:center"><b id="gmx" class="big ex" style="display:block;font-size:${fitTo("×3", W - x - sw / 2 - 26, 118)}px;transform:rotate(-6deg)"></b></div>
+    <div class="gm-c" style="left:14px;right:14px;bottom:164px;height:80px">${[1, 2, 3].map(m => `<button data-stake="${m}"><span>${STAKE[m][0]}<b>×${m}</b></span></button>`).join("")}</div>
+    <div class="gm-o" style="left:12px;right:12px;bottom:102px"><p>For every vote<b id="gmw"></b></p><p>If nobody picks it<b id="gml"></b></p></div></div>`);
+  document.querySelector(".gm-l span").textContent = mine; lastSec = -1; bet(stake, null, true);
+}
+function bet(m, from, quiet) {
+  const g = document.getElementById("gm"); if (!g) return; const k = document.getElementById("gmk"), sw = +k.dataset.sw, was = stake, [, col, win, lose] = STAKE[m]; stake = m;
+  g.querySelectorAll("[data-stake]").forEach(b => b.classList.toggle("on", +b.dataset.stake === m));
+  document.getElementById("gmw").textContent = win; document.getElementById("gml").textContent = lose;
+  const x = document.getElementById("gmx"); x.textContent = "×" + m; x.className = "big ex"; void x.offsetWidth; x.className = "big ex slam in";
+  // waffles slide in and out from under you
+  const have = [...k.querySelectorAll(".gm-w:not(.bye)")]; have.slice(m).forEach(e => { e.classList.add("bye"); e.style.translate = "110vw 0"; setTimeout(() => e.remove(), 420); });
+  for (let i = have.length; i < m; i++) k.insertAdjacentHTML("beforeend", `<div class="gm-w ${quiet ? "" : "in"}" style="left:${[0, sw * .035, -sw * .03][i]}px;bottom:${i * sw * .175}px;width:${sw}px;z-index:${i + 1}">${slab("p" + i)}</div>`);
+  k.querySelector(".gm-h").style.bottom = sw * (.2 + (m - 1) * .175 + .095) + "px"; k.className = "gm-k w" + m;
+  const h = document.getElementById("gmh"); h.innerHTML = cloak() + (m === 3 ? `<i class="sweat" style="left:22%;top:22%"></i><i class="sweat" style="left:72%;top:26%;animation-delay:.4s"></i>` : "");
+  if (quiet) return; h.className = ""; void h.offsetWidth; h.className = m > was ? "yay" : "";
+  const b = (from || g.querySelector(`[data-stake="${m}"]`)).getBoundingClientRect(), f = document.getElementById("gmf");
+  f.innerHTML = `<div class="gm-f in" style="position:absolute;background:${col};--x:${b.left + b.width / 2}px;--y:${b.top + b.height / 2}px"></div>`; setTimeout(() => { if (stake === m) g.style.setProperty("--g", col); }, 500);
+  snd(m === 3 ? "slam" : "pop", !!from); if (m === 3 && was !== 3) { const a = app(); a.classList.remove("shake"); void a.offsetWidth; a.classList.add("shake"); }
+  const d = (m > 1) - (was > 1); if (d) { pile(d); chan.postMessage("pile:" + d); }
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-stake]"); if (b) { poked = true; if (+b.dataset.stake !== stake) bet(+b.dataset.stake, b); } if (e.target.closest("[data-relie]")) { poked = true; const g = document.getElementById("gm"); g.style.transition = "translate .4s cubic-bezier(.6,0,.9,.5)"; g.style.translate = "0 100%"; setTimeout(() => g.remove(), 400); sendMine(true); } });
+window.addEventListener("message", e => { if (e.origin === location.origin && TV && last && /^pile:-?1$/.test(e.data)) pile(+e.data.slice(5), true); });
+LOOK.bet = () => {
+  last = true; gamblers = 0; stake = 1; poked = false; spoke = 0;
+  if (!TV) { at(1500, () => { if (!sent.has("Sam")) sendMine(false); }); at(5200, () => { if (!poked) bet(2); }); at(8000, () => { if (!poked) bet(3); }); } // Sam's phone plays itself until you tap it
+  return writing();
+};
 // the last ten seconds: whoever's left, sweating
 LOOK.hurry = () => {
-  sent = new Set(WRITERS.filter(p => p !== "Sam")); hot = true; sky("#E8261C");
+  sent = new Set(WRITERS.filter(p => p !== "Sam")); hot = true; last = false; sky("#E8261C");
   for (let i = 0; i < 10; i++) at(400 + i * 1000, () => { const s = document.querySelector(".hot"); if (s && !sent.has("Sam")) s.classList.toggle("odd"); });
   const [t, ask, hint] = PROMPT[TOPIC], sun = waffle("#FF4A36", "#F53A2A", TV ? "right:-20px;top:-10px;width:1120px" : "right:-120px;top:250px;width:420px");
   if (!TV) { at(700, () => { WRITERS.forEach(p => { const e = document.querySelector(`[data-w="${p}"]`); if (e && sent.has(p)) { const w = parseFloat(e.firstElementChild.style.width); e.innerHTML = `<i class="cv-m pop in" style="width:${w}px;height:${w}px;background:${panel(p)}">${mystery()}</i>`; } }); document.getElementById("wrc").textContent = `${sent.size} of ${WRITERS.length}`; note("Write anything!"); }); at(9000, () => { if (!sent.has("Sam")) { note("Time's up!"); snd("womp"); } }); return phoneWrite(t, ask, hint, sun); }
@@ -567,9 +637,12 @@ LOOK.final = () => {
     <div style="left:0;right:0;top:${cy - R}px;height:${2 * R}px;display:grid;place-items:center;z-index:8"><h1 class="big ex" style="font-size:${TV ? 250 : fitTo("Final", vw * .67, 118)}px;line-height:.86;text-align:center;transform:rotate(-6deg)"><span class="slam" data-at="1050" data-snd="slam" data-shake="1200" style="display:block;position:static">Final</span><span class="slam" data-at="1400" data-snd="slam" data-shake="1550" style="display:block;position:static">round!</span></h1></div>
     <div style="left:0;right:0;top:${cy + R + (TV ? 14 : 18)}px;display:grid;justify-items:center;gap:${TV ? 14 : 9}px;z-index:9"><p class="pl g pop" data-at="2100" style="position:static;font-size:${TV ? 50 : 22}px">${TV ? top : mine}</p><p class="pl pop" data-at="2500" style="position:static;font-size:${TV ? 50 : fitTo("Gamble your lie: double or triple points", vw - 56, 21, KAN)}px">Gamble your lie: double or triple points</p></div></div>`;
 };
+// how it finishes: the last round scores the same, except Grant and Sam both went triple. Grant fooled people, Sam didn't
+const TRIPLE = { Grant: 2 * ANS[0].got.length, Sam: -4 };
+const LAST = BOARD.map(b => ({ n: b.n, a: b.b, to: 2 * b.to - b.from - (b.n === "Uri" ? 1 : 0) + (TRIPLE[b.n] || 0) })).sort((x, y) => y.to - x.to || x.a - y.a); LAST.forEach(b => { b.place = 1 + LAST.filter(o => o.to > b.to).length; });
 /* The end of the game. 3rd, 2nd, then the winner in the cloak. The whole town turns the winner's colour. */
 LOOK.end = () => {
-  const [a, b, c] = RANKED, rest = RANKED.slice(3), T3 = 2900, T1 = T3 + 2700, U = T1 + 1900, A = U + 1950, won = a.n === "Sam", col = panel(a.n), lite = p => `color-mix(in srgb, ${col} ${p}%, #fff)`, dark = p => `color-mix(in srgb, ${col} ${p}%, ${INK})`;
+  const [a, b, c] = LAST, rest = LAST.slice(3), T3 = 2900, T1 = T3 + 2700, U = T1 + 1900, A = U + 1950, won = a.n === "Sam", col = panel(a.n), lite = p => `color-mix(in srgb, ${col} ${p}%, #fff)`, dark = p => `color-mix(in srgb, ${col} ${p}%, ${INK})`;
   sky("#3B2CC9");
   const un = k => { const e = document.querySelector(".un"); if (e) e.className = "un " + k; };
   at(2350, () => { const e = document.getElementById("wng"); e.style.transition = "translate .5s cubic-bezier(.6,0,.9,.5)"; e.style.translate = "-160vw 0"; snd("whoosh"); });
@@ -595,11 +668,13 @@ LOOK.end = () => {
 };
 /* Same beats as the real game: read it, who believes it (P), "Real… or waffle?" (S), the paper's verdict (V),
    then a black shape on a spotlight, and at A the lights come on and the mask comes off. */
-function reveal(a) {
+// quick = once everyone knows the real answer, there's no "Real… or waffle?", so it goes straight to the stamp and the cloak
+function reveal(a, { quick = false, m = 1 } = {}) {
   sky("#3B2CC9");
   const real = !!a.real, star = real ? a.got[0] : a.by, several = real && a.got.length > 1, lost = real ? PLAYERS.filter(n => n !== "Joel" && !a.got.includes(n)) : a.got;
-  const PG = Math.min(750, 4200 / a.got.length), P = 2600, S = P + PG * a.got.length + 900, V = S + 2300, PT = 3700, U = V + PT + 1100, A = U + 1950, num = ANS.indexOf(a) + 1;
-  at(V + 1400, () => { document.querySelectorAll(".a1").forEach(e => e.remove()); const s = document.querySelector(".a3"); if (s) s.style.visibility = "visible"; });
+  const PG = Math.min(750, 4200 / a.got.length), P = quick ? 1900 : 2600, S = P + PG * a.got.length + (a.got.length ? 700 : 1500), V = S + (quick ? 1300 : 1800), PT = 3700, U = V + (quick ? 1000 : PT + 1100), A = U + 1950, none = !a.got.length, num = ANS.indexOf(a) + 1;
+  if (quick) at(V, () => { document.querySelectorAll(".a1").forEach(e => { e.style.transition = "translate .5s cubic-bezier(.6,0,.9,.5)"; e.style.translate = "-110vw 0"; }); document.querySelector(".a3").style.visibility = "visible"; snd("whoosh"); });
+  at(V + (quick ? 520 : 1400), () => { document.querySelectorAll(".a1").forEach(e => e.remove()); const s = document.querySelector(".a3"); if (s) s.style.visibility = "visible"; });
   const un = c => { const e = document.querySelector(".a3 .un"); if (e) e.className = "un " + c; };
   at(U - 550, () => { un("sh"); snd("tick"); }); at(U, () => { un("go"); if (!several) document.querySelectorAll(".q").forEach(e => e.remove()); snd("whoosh"); }); at(U + 1530, () => snd("whoosh"));
   at(A, () => { un("go out"); document.querySelectorAll(".q").forEach(e => e.remove()); snd("ding"); });
@@ -610,15 +685,15 @@ function reveal(a) {
       <div class="up" data-at="100" style="right:70px;bottom:165px;width:800px">${mystery()}</div>
       <div class="left" data-at="500" data-snd="slam" style="left:70px;top:70px"><p class="pl g" style="font-size:46px">What does ${WORD} mean?</p>
         <div style="margin-top:22px;width:1070px;filter:drop-shadow(14px 14px 0 var(--ink))"><div style="background:var(--cream);color:var(--ink);clip-path:polygon(1% 6%,97% 0,95% 40%,100% 58%,94.5% 60%,93% 96%,0 100%);padding:64px 120px 70px 70px;font-size:${a.t.length > 50 ? 72 : 88}px;line-height:1.06">${a.t}</div></div></div>
-      <div style="left:80px;bottom:44px;display:flex;align-items:flex-end;gap:26px;z-index:3"><p class="left" data-at="${P - 700}" style="font-size:52px;line-height:1.02;width:230px;padding-bottom:30px">Who believes it?</p>${crew(a.got, P, PG, 1500, 210, 220, 20, {})}</div>
-      <div class="right" data-at="${S}" data-snd="slam" style="left:-60px;right:-60px;top:535px;z-index:6;transform:rotate(-4deg)"><div class="band" style="padding:26px 0 40px 130px;display:flex;gap:46px;align-items:baseline"><span class="big" style="font-size:190px">Real…</span><span class="big slam" data-at="${S + 1000}" data-snd="slam" style="font-size:190px;color:var(--gold)">or waffle?</span></div></div></div>`
+      <div style="left:80px;bottom:44px;display:flex;align-items:flex-end;gap:26px;z-index:3"><p class="left" data-at="${P - 700}" style="font-size:52px;line-height:1.02;width:230px;padding-bottom:30px">Who believes it?</p>${none ? `<div class="slam" data-at="${P}" data-snd="womp"><b class="big ex" style="font-size:210px;color:var(--gold)">Nobody.</b></div>` : crew(a.got, P, PG, 1500, 210, 220, 20, {})}</div>
+      <div class="right" data-at="${S}" data-snd="slam" ${quick ? 'data-shake="' + (S + 200) + '"' : ""} style="left:-60px;right:-60px;top:${quick ? 470 : 535}px;z-index:6;transform:rotate(-4deg)">${quick ? `<div style="background:#E8261C;padding:20px 0 64px;text-align:center"><span class="big ex" style="font-size:330px">Waffle!</span></div></div></div>` : `<div class="band" style="padding:26px 0 40px 130px;display:flex;gap:46px;align-items:baseline"><span class="big" style="font-size:190px">Real…</span><span class="big slam" data-at="${S + 800}" data-snd="slam" style="font-size:190px;color:var(--gold)">or waffle?</span></div></div></div>`}`
     : `<div class="sc a1">${waffle("#5242E0", "#4535D4", "right:-50px;top:250px;width:330px")}
       ${city(TOWN.night, 780, 420, 19, .62, [.2, .8]).replace('class="city"', 'class="city" style="position:absolute;left:0;bottom:0;width:100%;height:330px"')}
       <div class="up" data-at="100" style="right:-50px;bottom:${many ? 185 : 150}px;width:360px">${mystery()}</div>
       <div class="left" data-at="500" style="left:14px;right:14px;top:18px"><p class="pl g" style="font-size:19px">What does ${WORD} mean?</p>
         <div style="margin-top:10px;filter:drop-shadow(6px 6px 0 var(--ink))"><div style="background:var(--cream);color:var(--ink);clip-path:polygon(1% 4%,100% 0,98% 88%,82% 89%,76% 100%,68% 90%,0 94%);padding:26px 26px 46px 24px;font-size:${a.t.length > 50 ? 31 : 36}px;line-height:1.08">${a.t}</div></div></div>
-      <div style="left:16px;bottom:${many ? 14 : 22}px;display:flex;${many ? "flex-direction:column;gap:7px" : "align-items:flex-end;gap:12px"};z-index:3"><p class="left" data-at="${P - 700}" style="font-size:${many ? 20 : 23}px;line-height:1.02;${many ? "" : "width:92px;padding-bottom:12px"}">Who believes it?</p>${crew(a.got, P, PG, many ? 358 : 254, many ? 118 : 100, 104, many ? 8 : 12, {})}</div>
-      <div class="right" data-at="${S}" style="left:-20px;right:-20px;bottom:${many ? 168 : 128}px;z-index:6;transform:rotate(-4deg)"><div class="band" style="padding:12px 0 20px 40px"><span class="big" style="font-size:78px;display:block">Real…</span><span class="big slam" data-at="${S + 1000}" style="font-size:${fitTo("or waffle?", 318, 78)}px;color:var(--gold);display:block">or waffle?</span></div></div></div>`;
+      <div style="left:16px;bottom:${many ? 14 : 22}px;display:flex;${many ? "flex-direction:column;gap:7px" : "align-items:flex-end;gap:12px"};z-index:3"><p class="left" data-at="${P - 700}" style="font-size:${many ? 20 : 23}px;line-height:1.02;${many ? "" : "width:92px;padding-bottom:12px"}">Who believes it?</p>${none ? `<div class="slam" data-at="${P}"><b class="big ex" style="font-size:${fitTo("Nobody.", innerWidth - 132, 66)}px;color:var(--gold)">Nobody.</b></div>` : crew(a.got, P, PG, many ? 358 : 254, many ? 118 : 100, 104, many ? 8 : 12, {})}</div>
+      <div class="right" data-at="${S}" style="left:-20px;right:-20px;bottom:${many ? 168 : 128}px;z-index:6;transform:rotate(-4deg)">${quick ? `<div style="background:#E8261C;padding:16px 0 34px;text-align:center"><span class="big ex" style="font-size:${fitTo("Waffle!", 340, 118)}px">Waffle!</span></div></div></div>` : `<div class="band" style="padding:12px 0 20px 40px"><span class="big" style="font-size:78px;display:block">Real…</span><span class="big slam" data-at="${S + 800}" style="font-size:${fitTo("or waffle?", 318, 78)}px;color:var(--gold);display:block">or waffle?</span></div></div></div>`}`;
   const hue = real ? "#0FA958" : "#E8261C", word = real ? "Real!" : "Waffle!", line = real ? "First time for everything" : "Not one word of it was true";
   const bars = (n, h, g) => `<div class="bars" style="gap:${g}px">${Array.from({ length: n }, (_, i) => `<i style="height:${h}px;width:${i === n - 1 ? 60 : 100}%"></i>`).join("")}</div>`;
   const paper = `<div class="paper" data-at="${V}" data-snd="whoosh" style="--pt:${PT}ms">` + (TV
@@ -628,9 +703,9 @@ function reveal(a) {
     : `<div class="big" style="background:var(--ink);color:var(--cream);font-size:36px;padding:58px 0 16px;text-align:center;flex:none">The Daily Waffle</div>
        <div class="go2" data-at="${V + 1150}" data-shake="${V + 1900}" style="text-align:center;flex:none"><h1 class="big ex letters" style="font-size:${fitTo(word, 312, 150)}px;line-height:1.3;color:${hue}">${stamp(word)}</h1></div>
        <p style="font-size:29px;line-height:1.1;text-align:center;text-wrap:balance;padding:0 60px 24px">${line}</p><div style="flex:1;min-height:0;margin:0 44px;background:${hue};position:relative;overflow:hidden">${mystery("position:absolute;left:12%;top:8%;width:76%")}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:22px 48px 64px">${bars(4, 9, 10)}${bars(4, 9, 10)}</div>`) + `</div>`;
-  const sub = real ? "Fell for nonsense" : "Fooled these mugs", ask = real ? "Who got it right?" : "Who wrote it?", tag = real ? "Nobody fools" : "The liar is";
+  const sub = real ? "Fell for nonsense" : none ? "Fooled nobody" : "Fooled these mugs", ask = real ? "Who got it right?" : "Who wrote it?", tag = real ? "Nobody fools" : "The liar is";
   const disc = real ? ["#2BC574", "#1FB868"] : ["#FF4A36", "#F53A2A"];
-  const me = real ? "You got it, Sam. Two points." : "You didn't fall for it. Get you.";
+  const me = real ? "You got it, Sam. Two points." : none && star === "Sam" ? `Nobody picked yours. You lose ${m === 2 ? 2 : 4}` : "You didn't fall for it. Get you.", meAt = none ? A + 5300 : A + 2400;
   const a3 = TV ? `<div class="sc a3" style="--sky:${hue};visibility:hidden">${waffle(disc[0], disc[1], "right:-20px;top:-10px;width:1120px").replace('class="wf"', 'class="wf sway"')}
       <div class="band left" data-at="${A - 180}" style="left:-60px;right:-60px;top:396px;height:360px;transform:rotate(-4deg)"></div>
       <div style="right:0;bottom:-20px;width:1080px;z-index:3"><div class="un"><div class="un-h">${hero(star, { ex: real ? "laugh" : "smug", cls: "star breathe" })}</div><div class="un-c">${cloak()}</div></div></div>
@@ -638,26 +713,46 @@ function reveal(a) {
       <div class="left" data-at="${U + 350}" style="left:84px;top:300px;z-index:5;transform:rotate(-4deg)"><p class="pl g" style="font-size:58px">${tag}</p></div>
       <div class="slam" data-at="${A + 80}" data-snd="slam" data-shake="${A + 230}" style="left:84px;top:414px;z-index:5"><h1 class="big ex" style="font-size:${fitTo(star + (real ? "" : "!"), 1000, 350)}px;color:var(--cream);transform:rotate(-4deg)">${star}${real ? "" : "!"}</h1></div>
       ${crowd ? `<div class="up" data-at="${A + 1200}" style="left:0;right:0;bottom:0;height:262px;z-index:5"><div class="band" style="height:100%;clip-path:polygon(0 44px,100% 0,100% 100%,0 100%)"></div></div>` : ""}
-      <div style="left:90px;bottom:${crowd ? 34 : 56}px;display:flex;align-items:flex-end;gap:24px;z-index:6"><p class="left" data-at="${A + 1300}" style="font-size:50px;line-height:1.02;width:${real ? 260 : 210}px;padding-bottom:26px">${sub}</p>${crew(lost, A + 1700, LG, crowd ? 1480 : 640, 190, 200, crowd ? 18 : 24, { ex: "shock" })}</div>
-      <div class="pop" data-at="${A + 2800}" data-snd="ding" style="left:${real ? 760 : 850}px;top:190px;z-index:7">${waffle("#FFC01E", "#F79A0A", "width:240px;position:relative", `<div><span class="big ex" style="font-size:${real || a.got.length < 10 ? 128 : 96}px;color:var(--cream)">+${real ? 2 : a.got.length}</span></div>`)}</div></div>`
+      <div style="left:90px;bottom:${crowd ? 34 : 56}px;display:flex;align-items:flex-end;gap:24px;z-index:6">${none ? `<div class="left" data-at="${A + 1300}"><b class="big ex" style="font-size:${fitTo(sub, 740, 120)}px;line-height:1.3">${sub}</b></div>` : `<p class="left" data-at="${A + 1300}" style="font-size:50px;line-height:1.02;width:${real ? 260 : 210}px;padding-bottom:26px">${sub}</p>`}${none ? "" : crew(lost, A + 1700, LG, crowd ? 1480 : 640, 190, 200, crowd ? 18 : 24, { ex: "shock" })}</div>
+      ${none ? "" : `<div id="gmd" class="pop" data-at="${A + 2800}" data-snd="ding" style="left:${real ? 760 : 850}px;top:190px;z-index:7">${waffle("#FFC01E", "#F79A0A", "width:240px;position:relative", `<div><span class="big ex" style="font-size:${real || a.got.length < 10 ? 128 : 96}px;color:var(--cream)">+${real ? 2 : a.got.length}</span></div>`)}</div>`}</div>`
     : `<div class="sc a3" style="--sky:${hue};visibility:hidden">${waffle(disc[0], disc[1], "left:-30px;top:190px;width:450px").replace('class="wf"', 'class="wf sway"')}
       <div style="left:50%;translate:-50% 0;bottom:150px;width:min(440px,calc((100vh - 345px)*.96));z-index:3"><div class="un"><div class="un-h">${hero(star, { ex: real ? "laugh" : "smug", cls: "star breathe" })}</div><div class="un-c">${cloak()}</div></div></div>
       <p class="q big ex" style="left:20px;top:70px;font-size:${fitTo(ask, 326, 60)}px;transform:rotate(-4deg);z-index:4">${ask}</p>
       <div class="left" data-at="${U + 350}" style="left:18px;top:26px;z-index:5;transform:rotate(-4deg)"><p class="pl g" style="font-size:25px">${tag}</p></div>
       <div class="slam" data-at="${A + 80}" data-shake="${A + 230}" style="left:18px;top:66px;z-index:5"><h1 class="big ex" style="font-size:${fitTo(star + (real ? "" : "!"), 322, 130)}px;transform:rotate(-4deg)">${star}${real ? "" : "!"}</h1></div>
       <div class="band" style="left:0;right:0;bottom:0;height:${crowd ? 252 : 236}px;clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);z-index:5"></div>
-      <div style="left:16px;right:8px;bottom:${crowd ? 64 : 70}px;display:flex;${crowd ? "flex-direction:column;gap:7px" : "align-items:flex-end;gap:10px"};z-index:6"><p class="left" data-at="${A + 1300}" style="font-size:20px;line-height:1.05;${crowd ? "" : "width:88px;flex:none;padding-bottom:10px"}">${sub}</p>${crew(lost, A + 1700, LG, crowd ? 358 : 256, crowd ? 118 : 96, 100, crowd ? 8 : 10, { ex: "shock" })}</div>
-      <div class="up" data-at="${A + 2400}" style="left:0;right:0;bottom:0;z-index:7"><p style="background:var(--gold);color:var(--ink);font-size:22px;padding:11px 16px 14px">${me}</p></div>
-      <div class="pop" data-at="${A + 2800}" style="right:14px;top:168px;z-index:7">${waffle("#FFC01E", "#F79A0A", "width:98px;position:relative", `<div><span class="big ex" style="font-size:${real || a.got.length < 10 ? 52 : 40}px">+${real ? 2 : a.got.length}</span></div>`)}</div></div>`;
+      <div style="left:16px;right:8px;bottom:${crowd ? 64 : 70}px;display:flex;${crowd ? "flex-direction:column;gap:7px" : "align-items:flex-end;gap:10px"};z-index:6">${none ? `<div class="left" data-at="${A + 1300}"><b class="big ex" style="font-size:${fitTo(sub, innerWidth - 44, 60)}px;line-height:1.7">${sub}</b></div>` : `<p class="left" data-at="${A + 1300}" style="font-size:20px;line-height:1.05;${crowd ? "" : "width:88px;flex:none;padding-bottom:10px"}">${sub}</p>`}${none ? "" : crew(lost, A + 1700, LG, crowd ? 358 : 256, crowd ? 118 : 96, 100, crowd ? 8 : 10, { ex: "shock" })}</div>
+      <div class="up" data-at="${meAt}" style="left:0;right:0;bottom:0;z-index:7"><p style="background:var(--gold);color:var(--ink);font-size:${fitTo(me, innerWidth - 34, 22, KAN)}px;padding:11px 16px 14px">${me}</p></div>
+      ${none ? "" : `<div id="gmd" class="pop" data-at="${A + 2800}" style="right:14px;top:168px;z-index:7">${waffle("#FFC01E", "#F79A0A", "width:98px;position:relative", `<div><span class="big ex" style="font-size:${real || a.got.length < 10 ? 52 : 40}px">+${real ? 2 : a.got.length}</span></div>`)}</div>`}</div>`;
   // several people got it: a panel each, shoving in like the lobby
   const W = (TV ? 1980 : 418) / a.got.length, some = !several ? "" : `<div class="sc a3" style="--sky:${hue};visibility:hidden">${waffle(disc[0], disc[1], TV ? "right:-20px;top:-160px;width:900px" : "right:-90px;top:-70px;width:380px").replace('class="wf"', 'class="wf sway"')}
       <p class="q big" style="left:${TV ? 84 : 18}px;top:${TV ? 130 : 56}px;font-size:${fitTo(ask, TV ? 1300 : 340, 190)}px;transform:rotate(-3deg)">${ask}</p>
       <div class="slam" data-at="${A + 100}" data-snd="slam" data-shake="${A + 250}" style="left:${TV ? 84 : 18}px;top:${TV ? 90 : 30}px"><h1 class="big ex" style="font-size:${fitTo("Not fooled", TV ? 1150 : 330, 250)}px;transform:rotate(-3deg)">Not fooled</h1></div>
       <div class="left" data-at="${A + 700}" style="left:${TV ? 92 : 18}px;top:${TV ? 340 : 106}px"><p class="pl g" style="font-size:${TV ? 52 : 21}px">Two points each</p></div>
       <div class="lb-w" style="left:${TV ? -30 : -14}px;right:${TV ? -30 : -14}px;${TV ? "top:470px;bottom:-2px" : "top:160px;bottom:50px"};--gap:${TV ? 16 : 7}px;--foot:${TV ? 120 : a.got.length > 5 ? 40 : 48}px"><div class="lb">${a.got.map((n, i) => `<div class="lb-s" data-at="${A + 1000 + i * Math.min(800, 4500 / a.got.length)}" data-snd="slam" style="--c:${panel(n)}"><div class="lb-h">${hero(n, { ex: "laugh", cls: "breathe" })}</div><p class="lb-n" style="font-size:${fitTo(n, W - (TV ? 80 : 24), TV ? 76 : 30, KAN)}px">${n}</p></div>`).join("")}</div></div>
-      ${TV ? "" : `<div class="up" data-at="${A + 2400}" style="left:0;right:0;bottom:0;z-index:7"><p style="background:var(--gold);color:var(--ink);font-size:22px;padding:11px 16px 14px">${me}</p></div>`}</div>`;
-  return (some || a3) + a1 + paper;
+      ${TV ? "" : `<div class="up" data-at="${A + 2400}" style="left:0;right:0;bottom:0;z-index:7"><p style="background:var(--gold);color:var(--ink);font-size:${fitTo(me, innerWidth - 34, 22, KAN)}px;padding:11px 16px 14px">${me}</p></div>`}</div>`;
+  if (m > 1) gambled(star, m, a.got.length, none ? A + 2000 : Math.max(A + 3600, A + 1700 + LG * a.got.length + 900));
+  return (some || a3) + a1 + (quick ? "" : paper);
 }
+// They gambled. The points multiply, or (n = nobody fooled) a burnt waffle lands on their head
+function gambled(who, m, n, G) {
+  const word = m === 2 ? "Double!" : "Triple!", t = `${who} gambled…`, a3 = () => document.querySelector(".a3"), add = h => { a3().insertAdjacentHTML("beforeend", h); wake(a3().lastElementChild); }, jolt = () => { const a = app(); a.classList.remove("shake"); void a.offsetWidth; a.classList.add("shake"); };
+  const z = TV ? fitTo(t + " " + word, 1700, 210) : 0;
+  at(G, () => add(`<div class="gm-x right in" id="gmq" style="left:-60px;right:-60px;top:${TV ? 376 : innerHeight * .4}px;z-index:20;transform:rotate(-4deg)"><div style="background:var(--gold);color:var(--ink);${TV ? "height:400px;padding-bottom:30px;display:flex;justify-content:center;align-items:center;gap:50px" : "padding:16px 0 30px;text-align:center"}"><span class="big" style="display:block;font-size:${TV ? z : fitTo(t, innerWidth - 50, 54)}px">${t}</span><span class="big slam" data-at="900" data-snd="slam" style="display:block;font-size:${TV ? z : fitTo(word, innerWidth - 60, 104)}px;color:#E8261C">${word}</span></div></div>`)); at(G, () => snd("slam")); at(G + 1050, jolt);
+  at(G + 2300, () => { document.getElementById("gmq").style.translate = "-120vw 0"; snd("whoosh"); }); at(G + 2800, () => document.getElementById("gmq").remove());
+  if (n) { // one waffle becomes two or three, and they squash into a big one
+    const w = TV ? 240 : 98, x = TV ? 850 : innerWidth - 14 - w, y = TV ? 190 : 168, dx = w * .62, face = document.querySelector("#gmd");
+    for (let i = 1; i < m; i++) at(G + 2500 + i * 260, () => { const d = document.getElementById("gmd"); add(`<div class="gm-m pop in" style="left:${x - i * dx}px;top:${y}px;width:${w}px;z-index:${8 + i}">${d.innerHTML}</div>`); snd("ding"); });
+    const T = G + 2500 + m * 260 + 550, W = w * 1.42;
+    at(T, () => { document.querySelectorAll(".gm-m").forEach((e, i) => { e.style.translate = (i + 1) * dx + "px 0"; }); snd("whoosh"); });
+    at(T + 330, () => { document.querySelectorAll(".gm-m,#gmd").forEach(e => e.remove()); add(`<div class="slam in" style="left:${x - (TV ? .5 : .9) * (W - w)}px;top:${y - (W - w) * (TV ? 1 : .55)}px;width:${W}px;z-index:9">${waffle("#FFC01E", "#F79A0A", "position:relative;width:100%", `<div><span class="big ex" style="font-size:${W * (n * m > 9 ? .4 : .54)}px;color:var(--cream)">+${n * m}</span></div>`)}</div>`); snd("tada"); jolt(); });
+  } else at(G + 2700, () => {
+    const u = document.querySelector(".a3 .un"); u.insertAdjacentHTML("beforeend", `<div class="gm-b in">${waffle("#5A3A2A", "#2A1712", "position:relative;width:100%", `<div><b class="big ex" style="font-size:${TV ? 190 : Math.round(u.offsetWidth * .176)}px">−${m === 2 ? 2 : 4}</b></div>`)}</div>`);
+    at(375, () => { const h = u.querySelector(".un-h"); h.innerHTML = hero(who, { ex: "shock", mask: false }); h.classList.add("gm-sq"); snd("womp"); jolt(); });
+  });
+}
+window.wonMs = 17300 + ANS[0].got.length * Math.min(750, 4200 / ANS[0].got.length) + (N > 7 ? 1600 : 0); // how long it needs, for "Play it through"
+LOOK.won = () => reveal(ANS[0], { quick: true, m: 3 }); LOOK.lost = () => reveal(ANS.find(a => a.by === "Sam"), { quick: true, m: 3 });
 document.addEventListener("click", e => { const b = e.target.closest("[data-n]"); if (b) document.querySelector("[data-rounds]").textContent = b.dataset.n * PLAYERS.length + " rounds"; });
 Promise.all([document.fonts.load("100px Shrikhand"), document.fonts.load(KAN)]).then(start, start);
 </script>
