@@ -51,12 +51,14 @@ function draw(name) {
   if (window.LOOK_AFTER) LOOK_AFTER(name);
 }
 
+let pending = 0;
 function go(name) {
   const w = document.getElementById("wipe");
   if (!scene || !w) return draw(name);
+  if (window.WIPE_SET) WIPE_SET(name, w); // a look can put its own headline on the way past
   w.classList.remove("go"); void w.offsetWidth; w.classList.add("go"); snd("whoosh");
   timers.forEach(clearTimeout); timers = [];
-  setTimeout(() => draw(name), window.WIPE_AT || 330);
+  clearTimeout(pending); pending = setTimeout(() => draw(name), window.WIPE_AT || 330); // only the latest press counts
 }
 
 let lastSec = -1;

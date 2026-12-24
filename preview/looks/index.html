@@ -41,29 +41,33 @@ const LOOKS = {
   shifty: ["1. Shifty", "Everything's alive, and everything's lying. You're all toppings, the timer is syrup, and even the words have shifty eyes."],
   smackdown: ["2. Smackdown", "Lying as a fight. Everything's tilted, slams in and shakes. The timer is a health bar, and fooling people is a combo."],
   daily: ["3. The Daily Waffle", "You're all hacks on a trashy tabloid, making up stories. The TV writes headlines about whoever's being slow."],
+  heroes: ["4. Masked", "Everyone's a superhero with a secret. Tell a good enough lie and nobody knows it's you, until the mask comes off. Just the home page and the reveal so far.", ["home", "fake", "real"]],
 };
-const SCENES = [["home", "Home", 5], ["lobby", "Lobby", 7], ["cats", "Category vote", 8], ["write", "Writing", 10], ["hurry", "Last 10 seconds", 7], ["vote", "Voting", 9], ["fake", "Reveal: a fake", 10], ["real", "Reveal: the real one", 9], ["board", "Leaderboard", 8]];
+const scenesOf = l => SCENES.filter(s => !LOOKS[l][2] || LOOKS[l][2].includes(s[0])); // a look can have only some pages
+const SCENES = [["home", "Home", 11], ["lobby", "Lobby", 13], ["cats", "Category vote", 13], ["write", "Writing", 17], ["hurry", "Last 10 seconds", 11], ["vote", "Voting", 14], ["fake", "Reveal: a fake", 20], ["real", "Reveal: the real one", 19], ["board", "Leaderboard", 13]];
 const $ = id => document.getElementById(id), tv = $("tv"), ph = $("ph");
 const hash = new URLSearchParams(location.hash.slice(1));
 let look = LOOKS[hash.get("look")] ? hash.get("look") : "shifty", scene = hash.get("scene") || "home", view = hash.get("view") || "both";
 let playing = !hash.has("scene"), timer = 0, sound = false, ac = null;
 
 $("looks").innerHTML = Object.entries(LOOKS).map(([k, v]) => `<button data-look="${k}">${v[0]}</button>`).join("");
-$("scene").innerHTML = SCENES.map(s => `<option value="${s[0]}">${s[1]}</option>`).join("");
 $("views").innerHTML = [["both", "Both"], ["phone", "Phone"], ["tv", "TV"]].map(v => `<button data-view="${v[0]}">${v[1]}</button>`).join("");
 
 function ui() {
   document.querySelectorAll("[data-look]").forEach(b => b.setAttribute("aria-pressed", b.dataset.look === look));
   document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === view));
+  $("scene").innerHTML = scenesOf(look).map(s => `<option value="${s[0]}">${s[1]}</option>`).join("");
   $("scene").value = scene; $("idea").textContent = LOOKS[look][1];
   $("play").textContent = playing ? "Pause" : "Play it through"; $("sound").textContent = sound ? "Sound off" : "Sound on";
   history.replaceState(0, "", "#" + new URLSearchParams(playing ? { look, view } : { look, scene, view }));
 }
 function load() {
+  if (!scenesOf(look).some(s => s[0] === scene)) scene = "home";
   for (const f of [tv, ph]) f.src = `${look}.html?${f === tv ? "tv&" : ""}scene=${scene}`;
   next(); ui();
 }
 function jump(s) {
+  if (!scenesOf(look).some(x => x[0] === s)) s = scenesOf(look).find(x => x[0] !== scene)[0];
   scene = s;
   for (const f of [tv, ph]) { try { f.contentWindow.go(s); } catch (e) {} }
   next(); ui();
@@ -71,8 +75,8 @@ function jump(s) {
 function next() {
   clearTimeout(timer);
   if (!playing) return;
-  const i = SCENES.findIndex(s => s[0] === scene);
-  timer = setTimeout(() => jump(SCENES[(i + 1) % SCENES.length][0]), SCENES[i][2] * 1000);
+  const S = scenesOf(look), i = S.findIndex(s => s[0] === scene);
+  timer = setTimeout(() => jump(S[(i + 1) % S.length][0]), S[i][2] * 1000);
 }
 function fit() {
   const s = $("stage"), W = s.clientWidth - 44, H = Math.max(420, s.clientHeight - 40), wide = W > 820;

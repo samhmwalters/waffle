@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Look 4: Masked</title>
+<link href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Kanit:ital,wght@1,700;1,900&display=block" rel="stylesheet">
+<style>
+/* One colour per screen, plus ink, cream and gold. Flat shapes, everything leans. No texture, no gradients. */
+:root{--ink:#17101C;--cream:#FFF4DA;--gold:#FFC01E;--sky:#F2401F;--t:1}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden}
+body{font-family:Kanit,sans-serif;font-weight:900;font-style:italic;color:var(--cream);background:var(--ink)}
+button,input{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}
+#app{position:fixed;inset:0;overflow:hidden;background:var(--sky)}
+#app>*,.sc>*{position:absolute}
+.sc{inset:0;overflow:hidden;background:var(--sky)}
+.big{font-family:Shrikhand,serif;font-weight:400;font-style:normal;line-height:.95;white-space:nowrap}
+/* chunky letters with a solid side */
+.ex{text-shadow:.012em .012em 0 var(--ink),.024em .024em 0 var(--ink),.036em .036em 0 var(--ink),.048em .048em 0 var(--ink),.06em .06em 0 var(--ink),.072em .072em 0 var(--ink)}
+.city{left:0;right:0;bottom:0;width:100%}
+.wf{aspect-ratio:1}.wf svg{width:100%;height:100%;display:block}.wf>div{position:absolute;inset:0;display:grid;place-items:center}
+.hero{display:block;overflow:visible}
+.hero .mask{transform-box:fill-box;transform-origin:50% 50%}
+.sil polygon,.sil path,.sil circle,.sil ellipse,.sil rect{fill:var(--ink)!important}.sil path[stroke]{stroke:var(--ink)!important}.sil .glow{fill:#fff!important}
+.pl{display:inline-block;background:var(--ink);color:var(--cream);clip-path:polygon(0 8%,100% 0,calc(100% - .5em) 100%,.35em 94%);padding:.16em 1em .2em .9em;line-height:1.15;white-space:nowrap}
+.pl.g{background:var(--gold);color:var(--ink)}.pl.w{background:var(--cream);color:var(--ink)}
+.band{background:var(--ink)}
+#app.shake{animation:sh .4s}@keyframes sh{15%{transform:translate(-14px,10px) rotate(-.8deg)}35%{transform:translate(13px,-10px) rotate(.8deg)}60%{transform:translate(-7px,5px)}80%{transform:translate(4px,-3px)}}
+
+/* movement: nothing fades */
+[data-at]{visibility:hidden}[data-at].in{visibility:visible}
+.left.in{animation:left .5s cubic-bezier(.15,.85,.3,1) backwards}@keyframes left{from{translate:-110vw 0}70%{translate:1.5vw 0}}
+.right.in{animation:right .5s cubic-bezier(.15,.85,.3,1) backwards}@keyframes right{from{translate:110vw 0}70%{translate:-1.5vw 0}}
+.up.in{animation:up .55s cubic-bezier(.2,.8,.3,1) backwards}@keyframes up{from{translate:0 110%}72%{translate:0 -4%}}
+.slam.in{animation:slam .38s cubic-bezier(.5,0,.4,1) backwards}@keyframes slam{0%{scale:2.1;rotate:6deg}62%{scale:.93;rotate:-1deg}82%{scale:1.02}}
+.pop.in{animation:pop .5s cubic-bezier(.3,0,.3,1) backwards}@keyframes pop{0%{scale:0;rotate:-200deg}60%{scale:1.2;rotate:10deg}80%{scale:.95}}
+.letters i{display:inline-block;font-style:normal}.go2.in .letters i{animation:let .2s cubic-bezier(.6,0,.6,1) calc(var(--i)*.1s) backwards}
+@keyframes let{0%{scale:1.7;translate:0 -18%;visibility:hidden}1%{visibility:visible}70%{scale:.95}}
+.sway{animation:sway 9s ease-in-out infinite alternate}@keyframes sway{from{rotate:-7deg}to{rotate:7deg}}
+.breathe{animation:br 2.4s ease-in-out infinite alternate;transform-origin:50% 100%}@keyframes br{to{scale:1.012 1.02}}
+.blink{animation:bl 3.2s steps(1) infinite}@keyframes bl{0%{visibility:inherit}94%{visibility:hidden}98%{visibility:inherit}}
+.toast .pop{animation:toast 4s cubic-bezier(.3,0,.3,1) infinite}@keyframes toast{0%,55%{transform:translateY(120px)}62%{transform:translateY(-70px)}70%,92%{transform:translateY(0)}100%{transform:translateY(120px)}}
+/* the mask comes off */
+.off .mask{animation:off .9s cubic-bezier(.3,0,.7,.6) forwards}
+@keyframes off{0%{transform:none}14%{transform:translate(-8px,6px) rotate(-6deg)}40%{transform:translate(90px,-170px) rotate(70deg)}100%{transform:translate(330px,520px) rotate(320deg);visibility:hidden}}
+/* the paper: spins in, lands, spins off */
+.paper{left:50%;top:50%;background:var(--cream);color:var(--ink);z-index:20;box-shadow:0 0 0 1px #0003,0 2vmin 0 #17101c55;display:flex;flex-direction:column;will-change:transform}
+.tv .paper{width:2110px;height:1260px;margin:-630px 0 0 -1055px}.phone .paper{width:116vw;height:107vh;margin:-53.5vh 0 0 -58vw}
+.paper.in{animation:paper var(--pt) linear both}
+@keyframes paper{0%{transform:scale(0) rotate(-900deg);animation-timing-function:cubic-bezier(.22,.55,.36,1)}27%{transform:scale(1.08) rotate(-3deg);animation-timing-function:cubic-bezier(.5,0,.5,1)}32%{transform:scale(1) rotate(-3deg);animation-timing-function:linear}75%{transform:scale(1.02) rotate(-2.2deg);animation-timing-function:cubic-bezier(.55,0,.8,.45)}100%{transform:scale(0) rotate(720deg);visibility:hidden}}
+.bars{display:grid;align-content:start}.bars i{display:block;background:var(--ink);opacity:.16}
+/* between pages: a cape sweeps past */
+#wipe{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden}
+#wipe i{position:absolute;top:-5%;bottom:-5%;left:-40%;width:180%;background:var(--ink);transform:translateX(-125%);clip-path:polygon(0 0,92% 0,86% 22%,94% 34%,84% 55%,93% 71%,82% 100%,0 100%,9% 70%,2% 50%,11% 30%)}
+#wipe i:nth-child(2){background:var(--gold)}#wipe i:nth-child(3){background:var(--ink)}
+#wipe.go i{animation:cape 1.5s cubic-bezier(.6,.05,.35,.95)}#wipe.go i:nth-child(2){animation-delay:.09s}#wipe.go i:nth-child(3){animation-delay:.18s}
+@keyframes cape{0%{transform:translateX(-125%)}42%{transform:translateX(0);animation-timing-function:cubic-bezier(.3,.1,.5,1)}100%{transform:translateX(125%)}}
+
+/* form */
+.f{width:100%;min-width:0;background:var(--cream);color:var(--ink);clip-path:polygon(0 0,100% 0,97.5% 100%,2.5% 100%);padding:10px 24px 11px;font-size:25px;line-height:1.2;outline:none;cursor:text}
+.f::placeholder{color:#17101c80}.f:focus{background:#fff}
+.btn{width:100%;background:var(--gold);color:var(--ink);font:400 35px/1 Shrikhand;font-style:normal;padding:15px 20px 17px;clip-path:polygon(2.5% 0,100% 0,97.5% 100%,0 100%);transition:transform .12s}
+.btn:active{transform:scale(.95) rotate(-1deg)}
+.btn.s{width:auto;font-size:25px;background:var(--sky);color:var(--cream);clip-path:polygon(9% 0,100% 0,91% 100%,0 100%);padding:12px 26px}
+.txt{background:none;color:var(--cream);font-size:16px;text-decoration:underline;padding:6px;width:100%}
+@media (prefers-reduced-motion:reduce){#wipe{display:none}#app *,#app{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="wipe"><i></i><i></i><i></i></div>
+<script src="kit.js"></script>
+<script src="heroes.js"></script>
+<script>
+WIPE_AT = 720;
+// biggest size that fits: names can be 12 letters long
+const cx = document.createElement("canvas").getContext("2d");
+const fitTo = (t, w, max) => { cx.font = "100px Shrikhand"; return Math.floor(Math.min(max, w / cx.measureText(t).width * 100)); };
+const sky = c => document.getElementById("app").style.setProperty("--sky", c);
+const stamp = w => [...w].map((c, i) => `<i style="--i:${i}">${c}</i>`).join("");
+const H = (n, w, x, y, o = {}, extra = "") => `<div class="${o.wrap || ""}" ${extra} style="position:absolute;width:${w}px;left:${x}px;bottom:${y}px;z-index:${o.z || 1}">${hero(n, { ...o, cls: "breathe " + (o.cls || "") })}</div>`;
+const TOWN = { red: ["#D92F14", "#AE1F14", "#17101C", "#FFC01E"], night: ["#3324B3", "#251A8A", "#0E0A2B", "#6E5FF2"] };
+
+const LOOK = {
+  home() {
+    sky("#F2401F");
+    return TV ? `<div class="sc">
+      ${waffle("#FFC01E", "#F79A0A", "right:150px;top:70px;width:900px", "")}
+      <div class="toast">${city(TOWN.red, 1920, 620, 7, 1.15, [.07, .27]).replace('class="city"', 'class="city" style="position:absolute;left:0;top:460px;width:1920px;height:620px"')}</div>
+      ${H("Ben", 560, 850, 0, { z: 2, wrap: "up" }, 'data-at="250"')}${H("Joel", 560, 1430, 0, { z: 2, wrap: "up" }, 'data-at="400"')}${H("Grant", 720, 1070, 0, { z: 3, wrap: "up" }, 'data-at="550"')}${H("Uri", 560, 1290, -70, { z: 4, wrap: "up", ex: "smug" }, 'data-at="700"')}${H("Sam", 580, 950, -70, { z: 5, wrap: "up", ex: "smug" }, 'data-at="850"')}
+      <div class="slam" data-at="1300" data-snd="slam" data-shake="1450" style="left:80px;top:120px;z-index:8"><h1 class="big ex" style="font-size:330px;color:var(--cream);transform:rotate(-5deg)">Waffle</h1></div>
+      <div class="left" data-at="1900" style="left:96px;top:478px;z-index:8;transform:rotate(-5deg)"><p class="pl" style="font-size:60px">Everyone here is lying</p></div>
+      <div class="up" data-at="2400" style="left:0;bottom:0;z-index:9"><p class="pl g" style="font-size:52px;padding:.35em 1.5em .4em 1.5em;clip-path:polygon(0 0,100% 0,95% 100%,0 100%)">timetowaffle.netlify.app</p></div></div>`
+      : `<div class="sc">
+      ${waffle("#FFC01E", "#F79A0A", "left:50%;margin-left:-185px;top:118px;width:370px")}
+      ${city(TOWN.red, 780, 420, 11, .62, [.1, .88]).replace('class="city"', 'class="city" style="position:absolute;left:0;bottom:200px;width:100%;height:240px"')}
+      <div style="left:0;right:0;bottom:min(268px,38vh);height:0">${H("Grant", 250, -34, 0, { z: 2, wrap: "up" }, 'data-at="250"')}${H("Uri", 220, 196, 0, { z: 2, wrap: "up" }, 'data-at="400"')}${H("Sam", 270, 58, -20, { z: 3, wrap: "up", ex: "smug" }, 'data-at="600"')}</div>
+      <div class="slam" data-at="1000" data-shake="1150" style="left:0;right:0;top:26px;text-align:center;z-index:5"><h1 class="big ex" style="font-size:${fitTo("Waffle", 322, 112)}px;transform:rotate(-5deg)">Waffle</h1></div>
+      <div class="band" style="left:0;right:0;bottom:0;height:min(292px,41vh);clip-path:polygon(0 26px,100% 0,100% 100%,0 100%);z-index:6"></div>
+      <div style="left:20px;right:20px;bottom:10px;display:grid;gap:10px;z-index:7"><input class="f" value="Sam" aria-label="Your name" maxlength="12"><button class="btn" data-tap data-go="lobby">Start a game</button><div style="display:grid;grid-template-columns:1fr auto;gap:8px"><input class="f" placeholder="Got a code?" aria-label="Room code" maxlength="4"><button class="btn s" data-tap>Join</button></div><button class="txt">Never played? Watch a round</button></div></div>`;
+  },
+  fake() { return reveal(ANS[0]); },
+  real() { return reveal(ANS[2]); },
+};
+/* Same beats as the real game: read it, who believes it (P), "Real… or waffle?" (S), the paper's verdict (V),
+   then a black shape on a spotlight, and at A the lights come on and the mask comes off. */
+function reveal(a) {
+  sky("#3B2CC9");
+  const real = !!a.real, who = real ? a.got[0] : a.by, lost = real ? PLAYERS.filter(n => n !== "Joel" && !a.got.includes(n)) : a.got;
+  const P = 2600, S = P + 750 * a.got.length + 900, V = S + 2300, PT = 3700, A = V + PT + 700, num = ANS.indexOf(a) + 1;
+  at(V + 1400, () => { document.querySelectorAll(".a1").forEach(e => e.remove()); const s = document.querySelector(".a3"); if (s) s.style.visibility = "visible"; });
+  at(A, () => { const h = document.querySelector(".a3 .hero"); if (h) h.classList.remove("sil"); document.querySelectorAll(".q").forEach(e => e.remove()); snd("ding"); });
+  if (!real) at(A + 700, () => { const h = document.querySelector(".a3 .star"); if (h) h.classList.add("off"); snd("whoosh"); });
+  const card = (n, w, ms, o) => `<div class="up" data-at="${ms}" data-snd="pop" style="position:relative;width:${w}px"><div style="background:${HEROES[n].d};clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);height:${w * .92}px;position:relative;overflow:hidden">${hero(n, { ...o, st: `position:absolute;width:${w * 1.12}px;left:${-w * .06}px;top:${w * .04}px` })}</div><p class="pl" style="font-size:${w * .2}px;position:absolute;left:-4%;bottom:-6%">${n}</p></div>`;
+  const a1 = TV ? `<div class="sc a1">${waffle("#5242E0", "#4535D4", "right:210px;top:60px;width:760px")}
+      ${city(TOWN.night, 1920, 620, 19, 1.1, [.52, .1]).replace('class="city"', 'class="city" style="position:absolute;left:0;top:460px;width:1920px;height:620px"')}
+      <div class="up" data-at="100" style="right:70px;bottom:165px;width:800px">${mystery()}</div>
+      <div class="left" data-at="500" data-snd="slam" style="left:70px;top:70px"><p class="pl g" style="font-size:46px">What does ${WORD} mean?</p>
+        <div style="margin-top:22px;width:1070px;filter:drop-shadow(14px 14px 0 var(--ink))"><div style="background:var(--cream);color:var(--ink);clip-path:polygon(1% 6%,97% 0,95% 40%,100% 58%,94.5% 60%,93% 96%,0 100%);padding:64px 120px 70px 70px;font-size:${a.t.length > 50 ? 72 : 88}px;line-height:1.06">${a.t}</div></div></div>
+      <div style="left:80px;bottom:44px;display:flex;align-items:flex-end;gap:26px;z-index:3"><p class="left" data-at="${P - 700}" style="font-size:52px;line-height:1.02;width:230px;padding-bottom:30px">Who believes it?</p>${a.got.map((n, i) => card(n, 220, P + i * 750, {})).join("")}</div>
+      <div class="right" data-at="${S}" data-snd="slam" style="left:-60px;right:-60px;top:535px;z-index:6;transform:rotate(-4deg)"><div class="band" style="padding:26px 0 40px 130px;display:flex;gap:46px;align-items:baseline"><span class="big" style="font-size:190px">Real…</span><span class="big slam" data-at="${S + 1000}" data-snd="slam" style="font-size:190px;color:var(--gold)">or waffle?</span></div></div></div>`
+    : `<div class="sc a1">${waffle("#5242E0", "#4535D4", "right:-50px;top:250px;width:330px")}
+      ${city(TOWN.night, 780, 420, 19, .62, [.2, .8]).replace('class="city"', 'class="city" style="position:absolute;left:0;bottom:0;width:100%;height:330px"')}
+      <div class="up" data-at="100" style="right:-50px;bottom:150px;width:360px">${mystery()}</div>
+      <div class="left" data-at="500" style="left:14px;right:14px;top:18px"><p class="pl g" style="font-size:19px">What does ${WORD} mean?</p>
+        <div style="margin-top:10px;filter:drop-shadow(6px 6px 0 var(--ink))"><div style="background:var(--cream);color:var(--ink);clip-path:polygon(1% 4%,100% 0,98% 88%,82% 89%,76% 100%,68% 90%,0 94%);padding:26px 26px 46px 24px;font-size:${a.t.length > 50 ? 31 : 36}px;line-height:1.08">${a.t}</div></div></div>
+      <div style="left:16px;bottom:22px;display:flex;align-items:flex-end;gap:12px;z-index:3"><p class="left" data-at="${P - 700}" style="font-size:23px;line-height:1.02;width:92px;padding-bottom:12px">Who believes it?</p>${a.got.map((n, i) => card(n, 104, P + i * 750, {})).join("")}</div>
+      <div class="right" data-at="${S}" style="left:-20px;right:-20px;bottom:128px;z-index:6;transform:rotate(-4deg)"><div class="band" style="padding:12px 0 20px 40px"><span class="big" style="font-size:78px;display:block">Real…</span><span class="big slam" data-at="${S + 1000}" style="font-size:${fitTo("or waffle?", 318, 78)}px;color:var(--gold);display:block">or waffle?</span></div></div></div>`;
+  const hue = real ? "#0FA958" : "#E8261C", word = real ? "Real!" : "Waffle!", line = real ? "First time for everything" : "Not one word of it was true";
+  const bars = (n, h, g) => `<div class="bars" style="gap:${g}px">${Array.from({ length: n }, (_, i) => `<i style="height:${h}px;width:${i === n - 1 ? 60 : 100}%"></i>`).join("")}</div>`;
+  const paper = `<div class="paper" data-at="${V}" data-snd="whoosh" style="--pt:${PT}ms">` + (TV
+    ? `<div class="big" style="background:var(--ink);color:var(--cream);font-size:120px;padding:104px 0 34px;text-align:center;flex:none">The Daily Waffle</div>
+       <div class="go2" data-at="${V + 1150}" data-snd="${real ? "tada" : "womp"}" data-shake="${V + 1900}" style="text-align:center;flex:none"><h1 class="big ex letters" style="font-size:${fitTo(word, 1560, 560)}px;line-height:1.1;color:${hue}">${stamp(word)}</h1></div>
+       <div style="flex:1;display:grid;grid-template-columns:1fr auto 1fr;gap:56px;padding:${real ? 0 : 60}px 180px 0;align-items:start">${bars(5, 20, 20)}<p style="font-size:62px;line-height:1.08;text-align:center;width:620px">${line}</p>${bars(5, 20, 20)}</div>`
+    : `<div class="big" style="background:var(--ink);color:var(--cream);font-size:36px;padding:58px 0 16px;text-align:center;flex:none">The Daily Waffle</div>
+       <div class="go2" data-at="${V + 1150}" data-shake="${V + 1900}" style="text-align:center;flex:none"><h1 class="big ex letters" style="font-size:${fitTo(word, 312, 150)}px;line-height:1.3;color:${hue}">${stamp(word)}</h1></div>
+       <p style="font-size:29px;line-height:1.1;text-align:center;text-wrap:balance;padding:0 60px 24px">${line}</p><div style="flex:1;min-height:0;margin:0 44px;background:${hue};position:relative;overflow:hidden">${mystery("position:absolute;left:12%;top:8%;width:76%")}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:22px 48px 64px">${bars(4, 9, 10)}${bars(4, 9, 10)}</div>`) + `</div>`;
+  const sub = real ? "Fell for nonsense" : "Fooled these mugs", ask = real ? "Who got it right?" : "Who wrote it?", tag = real ? "Nobody fools" : "The liar is";
+  const disc = real ? ["#2BC574", "#1FB868"] : ["#FF4A36", "#F53A2A"];
+  const me = real ? "You got it, Sam. Two points." : "You didn't fall for it. Get you.";
+  const a3 = TV ? `<div class="sc a3" style="--sky:${hue};visibility:hidden">${waffle(disc[0], disc[1], "right:-20px;top:-10px;width:1120px").replace('class="wf"', 'class="wf sway"')}
+      <div class="band" style="left:-60px;right:-60px;top:396px;height:360px;transform:rotate(-4deg)"></div>
+      <div style="right:0;bottom:-20px;width:1080px;z-index:3">${hero(who, { ex: real ? "laugh" : "smug", cls: "sil star breathe" })}</div>
+      <p class="q big" style="left:90px;top:470px;font-size:${fitTo(ask, 940, 150)}px;transform:rotate(-4deg);z-index:4">${ask}</p>
+      <div class="left" data-at="${A + 200}" style="left:84px;top:300px;z-index:5;transform:rotate(-4deg)"><p class="pl g" style="font-size:58px">${tag}</p></div>
+      <div class="slam" data-at="${A + 350}" data-snd="slam" data-shake="${A + 500}" style="left:84px;top:414px;z-index:5"><h1 class="big ex" style="font-size:${fitTo(who + (real ? "" : "!"), 1000, 350)}px;color:var(--cream);transform:rotate(-4deg)">${who}${real ? "" : "!"}</h1></div>
+      <div style="left:90px;bottom:56px;display:flex;align-items:flex-end;gap:24px;z-index:6"><p class="left" data-at="${A + 1300}" style="font-size:50px;line-height:1.02;width:${real ? 260 : 210}px;padding-bottom:26px">${sub}</p>${lost.map((n, i) => card(n, 200, A + 1700 + i * 450, { ex: "shock" })).join("")}</div>
+      <div class="pop" data-at="${A + 2800}" data-snd="ding" style="left:${real ? 760 : 850}px;top:190px;z-index:7">${waffle("#FFC01E", "#F79A0A", "width:240px;position:relative", `<div><span class="big ex" style="font-size:128px;color:var(--cream)">+2</span></div>`)}</div></div>`
+    : `<div class="sc a3" style="--sky:${hue};visibility:hidden">${waffle(disc[0], disc[1], "left:-30px;top:190px;width:450px").replace('class="wf"', 'class="wf sway"')}
+      <div style="left:50%;translate:-50% 0;bottom:150px;width:min(440px,calc((100vh - 345px)*.96));z-index:3">${hero(who, { ex: real ? "laugh" : "smug", cls: "sil star breathe" })}</div>
+      <p class="q big" style="left:20px;top:70px;font-size:${fitTo(ask, 326, 60)}px;transform:rotate(-4deg);z-index:4">${ask}</p>
+      <div class="left" data-at="${A + 200}" style="left:18px;top:26px;z-index:5;transform:rotate(-4deg)"><p class="pl g" style="font-size:25px">${tag}</p></div>
+      <div class="slam" data-at="${A + 350}" data-shake="${A + 500}" style="left:18px;top:66px;z-index:5"><h1 class="big ex" style="font-size:${fitTo(who + (real ? "" : "!"), 322, 130)}px;transform:rotate(-4deg)">${who}${real ? "" : "!"}</h1></div>
+      <div class="band" style="left:0;right:0;bottom:0;height:236px;clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);z-index:5"></div>
+      <div style="left:16px;right:8px;bottom:70px;display:flex;align-items:flex-end;gap:10px;z-index:6"><p class="left" data-at="${A + 1300}" style="font-size:20px;line-height:1.05;width:88px;flex:none;padding-bottom:10px">${sub}</p>${lost.slice(0, 3).map((n, i) => card(n, lost.length > 2 ? 78 : 100, A + 1700 + i * 450, { ex: "shock" })).join("")}</div>
+      <div class="up" data-at="${A + 2400}" style="left:0;right:0;bottom:0;z-index:7"><p style="background:var(--gold);color:var(--ink);font-size:22px;padding:11px 16px 14px">${me}</p></div>
+      <div class="pop" data-at="${A + 2800}" style="right:14px;top:168px;z-index:7">${waffle("#FFC01E", "#F79A0A", "width:98px;position:relative", `<div><span class="big ex" style="font-size:52px">+2</span></div>`)}</div></div>`;
+  return a3 + a1 + paper;
+}
+for (const s of ["lobby", "cats", "write", "hurry", "vote", "board"]) LOOK[s] = LOOK.home; // not drawn yet
+document.fonts.load("100px Shrikhand").then(start, start);
+</script>
+</body>
+</html>
