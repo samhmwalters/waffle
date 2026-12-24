@@ -2,24 +2,24 @@
 // hero("Grant", { ex: "smug" }) or hero("whopper") gives an SVG. The mask is its own group (class "mask"), so it can be ripped off.
 // Expressions: flat, smug, shock, laugh.
 const INK = "#17101C", CREAM = "#FFF4DA";
-// Twelve characters. c = costume, d = its dark side and their panel colour.
+// Twelve characters. c = costume, d = its dark side, p = their panel colour. Keep d and p different, or half the costume vanishes into the panel.
 const HEROES = {
-  porkies: { alias: "Captain Porkies", line: "Told one at breakfast", c: "#FFC01E", d: "#E58A00", skin: "#F4B98D", sh: "#D58C62" },
-  whopper: { alias: "The Whopper", line: "Goes big, never goes home", c: "#2AA5F0", d: "#1467B8", skin: "#F0B08A", sh: "#CC8060" },
-  codswallop: { alias: "Doctor Codswallop", line: "Not a real doctor", c: "#FF5C9E", d: "#C22768", skin: "#C98A5E", sh: "#9F6440" },
-  blag: { alias: "The Mighty Blag", line: "Definitely on the guest list", c: "#45BF55", d: "#1F8038", skin: "#F6C39F", sh: "#D7966F" },
-  pants: { alias: "Pants-on-Fire", line: "Liar, liar", c: "#FF7A2B", d: "#C9430C", skin: "#EBAE86", sh: "#C47F58" },
+  porkies: { alias: "Captain Porkies", line: "Told one at breakfast", c: "#FFC01E", d: "#B86200", p: "#E58A00", skin: "#F4B98D", sh: "#D58C62" },
+  whopper: { alias: "The Whopper", line: "Goes big, never goes home", c: "#2AA5F0", d: "#0F4F8E", p: "#1467B8", skin: "#F0B08A", sh: "#CC8060" },
+  codswallop: { alias: "Doctor Codswallop", line: "Not a real doctor", c: "#FF5C9E", d: "#932050", p: "#C22768", skin: "#C98A5E", sh: "#9F6440" },
+  blag: { alias: "The Mighty Blag", line: "Definitely on the guest list", c: "#45BF55", d: "#18622B", p: "#1F8038", skin: "#F6C39F", sh: "#D7966F" },
+  pants: { alias: "Pants-on-Fire", line: "Liar, liar", c: "#FF7A2B", d: "#99320A", p: "#C9430C", skin: "#EBAE86", sh: "#C47F58" },
   malarkey: { alias: "Madam Malarkey", line: "Sees your future, makes it up", c: "#9F63F2", d: "#6430B4", p: "#43208A", skin: "#F1BE9C", sh: "#CF9271" },
-  balderdash: { alias: "Baron Balderdash", line: "Owns a castle. Doesn't", c: "#9DB0C6", d: "#5A6E88", skin: "#F3BFA2", sh: "#D39377" },
-  flannel: { alias: "The Flannel", line: "Soft, slippery, slightly damp", c: "#D5F6E8", d: "#3FA68A", skin: "#8F5B3C", sh: "#6B3F28" },
+  balderdash: { alias: "Baron Balderdash", line: "Owns a castle. Doesn't", c: "#9DB0C6", d: "#445368", p: "#5A6E88", skin: "#F3BFA2", sh: "#D39377" },
+  flannel: { alias: "The Flannel", line: "Soft, slippery, slightly damp", c: "#D5F6E8", d: "#307E69", p: "#3FA68A", skin: "#8F5B3C", sh: "#6B3F28" },
   direction: { alias: "Miss Direction", line: "Look over there", c: "#CBE22F", d: "#84A30C", p: "#566D05", skin: "#F8CFB3", sh: "#D9A283" },
-  rot: { alias: "Tommy Rot", line: "Wasn't there, didn't do it", c: "#64588A", d: "#3B3158", skin: "#E9B896", sh: "#C48D6B" },
-  nan: { alias: "Nan the Wiser", line: "Butter wouldn't melt", c: "#DDA56B", d: "#8C5630", skin: "#F3C7AB", sh: "#D49E80" },
+  rot: { alias: "Tommy Rot", line: "Wasn't there, didn't do it", c: "#64588A", d: "#2B2342", p: "#3B3158", skin: "#E9B896", sh: "#C48D6B" },
+  nan: { alias: "Nan the Wiser", line: "Butter wouldn't melt", c: "#DDA56B", d: "#6A4124", p: "#8C5630", skin: "#F3C7AB", sh: "#D49E80" },
   poppycock: { alias: "The Poppycock", line: "Crows about everything", c: "#F23A31", d: "#A6141B", p: "#6E0C1B", skin: "#D9A074", sh: "#B07A50" },
 };
 // who's playing as whom. Anyone not in here gets given a free one
 const CHAR = { Sam: "porkies", Grant: "whopper", Uri: "codswallop", Ben: "blag", Joel: "pants" };
-const who = n => HEROES[CHAR[n] || n], panel = n => who(n).p || who(n).d; // p = panel colour, if it isn't d
+const who = n => HEROES[CHAR[n] || n], panel = n => who(n).p;
 const pg = (pts, f, x = "") => `<polygon points="${pts}" fill="${f}" ${x}/>`, pa = (d, f, x = "") => `<path d="${d}" fill="${f}" ${x}/>`;
 const ln = (d, w, c = INK) => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
 // the badge everyone wears: a little waffle

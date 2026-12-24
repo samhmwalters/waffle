@@ -131,6 +131,29 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}
 .vt-b>span{flex:1}.vt-b .cv-m{margin-left:auto}.vt-b.on{background:var(--ink);color:var(--cream)}.vt-b.on>b{background:var(--gold);color:var(--ink)}.vt-b.own{background:#E9A800;box-shadow:none;color:#17101cb0}
 .nope{animation:nope .35s}
 
+/* the leaderboard: everyone's a tower. Points make it grow, and overtaking means jumping rooftops. Phones get a race in lanes */
+.bd-t{position:absolute;bottom:0;z-index:2;transition:left .85s cubic-bezier(.5,0,.2,1.1),height .7s cubic-bezier(.3,1.5,.5,1)}.bd-t.over{z-index:3}
+.bd-u{position:absolute;inset:0}.bd-u.in{animation:bd-in .7s cubic-bezier(.2,.8,.3,1) backwards}@keyframes bd-in{from{translate:0 100vh}72%{translate:0 -14px}}
+.bd-h{position:absolute;left:50%;bottom:calc(100% - 6px)}.bd-h>div{translate:-50% 0}
+.bd-b{position:absolute;inset:0;background:var(--c);clip-path:polygon(0 12px,100% 0,100% 100%,0 100%);overflow:hidden}
+.bd-b::after{content:"";position:absolute;inset:0 0 0 72%;background:#17101c38}
+.bd-w{position:absolute;left:12%;right:12%;bottom:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 120'%3E%3Cg fill='%23FFF4DA'%3E%3Crect x='6' y='6' width='18' height='26' rx='3'/%3E%3Crect x='66' y='46' width='18' height='26' rx='3'/%3E%3Crect x='36' y='86' width='18' height='26' rx='3'/%3E%3C/g%3E%3Cg fill='%2317101C' opacity='.3'%3E%3Crect x='36' y='6' width='18' height='26' rx='3'/%3E%3Crect x='66' y='6' width='18' height='26' rx='3'/%3E%3Crect x='6' y='46' width='18' height='26' rx='3'/%3E%3Crect x='36' y='46' width='18' height='26' rx='3'/%3E%3Crect x='6' y='86' width='18' height='26' rx='3'/%3E%3Crect x='66' y='86' width='18' height='26' rx='3'/%3E%3C/g%3E%3C/svg%3E");background-size:100% auto}
+.bd-n{position:absolute;left:-5%;right:-5%;top:-4px;text-align:center;padding:.14em 0 .2em!important}
+.bd-s{position:absolute;left:0;right:0;text-align:center}
+.bd-p{position:absolute;z-index:4}.bd-p.in{animation:pop .5s cubic-bezier(.3,0,.3,1) backwards}.bd-p.gone{animation:bd-go .35s cubic-bezier(.6,0,.9,.5) forwards}@keyframes bd-go{to{scale:0;rotate:200deg}}
+.hop{animation:bd-hop .85s cubic-bezier(.4,0,.5,1)}@keyframes bd-hop{0%{transform:none}14%{transform:scale(1.06,.9)}52%{transform:translateY(-42%) rotate(-14deg) scale(.96,1.05)}86%{transform:scale(1.07,.9)}}
+.yay{animation:bd-yay .45s cubic-bezier(.3,0,.4,1)}@keyframes bd-yay{40%{transform:translateY(-12%) scale(.97,1.05)}80%{transform:scale(1.04,.95)}}
+.bd-sun{position:absolute;z-index:1;transition:left .85s cubic-bezier(.5,0,.2,1.1),bottom .85s cubic-bezier(.5,0,.2,1.1)}
+.bd-r{position:absolute;left:0;right:0;z-index:2;transition:top .8s cubic-bezier(.5,0,.2,1.1)}.bd-r.over{z-index:3}
+.bd-bar{position:absolute;left:36px;top:3px;bottom:3px;background:var(--c);clip-path:polygon(9px 0,100% 0,calc(100% - 9px) 100%,0 100%);transition:width .7s cubic-bezier(.3,1.4,.5,1);display:flex;align-items:center;padding-left:18px;white-space:nowrap}
+.bd-face{position:absolute;right:0;top:0;height:100%;width:var(--fw);overflow:hidden;background:#17101c30}.bd-face svg{position:absolute;left:50%;translate:-50% 0;top:4%;height:150%;width:auto;aspect-ratio:460/480}
+.bd-sc{position:absolute;top:50%;color:var(--ink);font-family:Shrikhand;font-weight:400;font-style:normal;line-height:1;transform:translateY(-54%);transition:left .7s cubic-bezier(.3,1.4,.5,1)}
+/* the final round: the waffle signal */
+.fr-b{position:absolute;inset:0;visibility:hidden}.fr-b.on{visibility:visible}.fr-h{position:absolute}.fr-h svg{width:100%;height:auto;display:block}
+.fr-h svg{filter:brightness(0)}.lit .fr-h svg{filter:none}
+/* the winner: raining waffles */
+.wn-w{position:absolute;top:-14vh;z-index:0;animation:wn-w linear infinite}@keyframes wn-w{to{transform:translateY(130vh) rotate(500deg)}}
+
 /* choosing a hero */
 .hp-g{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:min(100px,14.3vh);gap:7px}
 .hp-t{position:relative;overflow:hidden;background:var(--c);clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);padding:0;transition:transform .12s}
@@ -488,6 +511,88 @@ function retitle(w) { const t = document.getElementById("vtt"); if (!t) return; 
 function closing() { shut = true; retitle("The votes are in"); document.querySelector("#vts .clk")?.remove(); }
 document.addEventListener("click", e => { const b = e.target.closest("[data-ans]"); if (!b || shut) return; if (b.classList.contains("own")) { b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope"); return snd("tick", true); } snd("pop", true); choosing(+b.dataset.ans); polled("Sam"); chan.postMessage("polled"); });
 window.addEventListener("message", e => { if (e.origin === location.origin && e.data === "polled" && !shut) { pick = 0; polled("Sam"); } });
+/* The leaderboard. Points come from the round you've just watched: 2 for finding the real one, 1 for everyone you fooled,
+   1 for being the Dasher's favourite (Uri). */
+Object.entries({ Jess: 5, Mo: 2, Priya: 6, Tom: 1, "Aunty Carol": 9, Alexander: 0, Nan: 5 }).forEach(([n, from]) => { if (PLAYERS.includes(n)) BOARD.push({ n, from }); });
+BOARD.forEach(b => { b.to = b.from + (ANS[2].got.includes(b.n) ? 2 : 0) + ANS.filter(a => a.by === b.n).reduce((x, a) => x + a.got.length, 0) + (b.n === "Uri" ? 1 : 0); });
+[...BOARD].sort((x, y) => y.from - x.from).forEach((b, i) => { b.a = i; });
+const RANKED = [...BOARD].sort((x, y) => y.to - x.to || x.a - y.a); RANKED.forEach((b, i) => { b.b = i; b.place = 1 + BOARD.filter(o => o.to > b.to).length; });
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"), CREAMY = ["#F8E7BC", "#F2D9A0", "#EBCB86", "#FFF4DA"];
+const plus = (n, z) => waffle("#FFC01E", "#F79A0A", `width:${z}px;position:relative`, `<div><span class="big ex" style="font-size:${z * (n > 9 ? .4 : .5)}px;color:var(--cream)">+${n}</span></div>`);
+// one tower, with whoever's on the roof
+const tower = (n, o) => `<div class="bd-t" data-b="${n}" style="left:${o.x}px;width:${o.w}px;height:${o.h}px;--c:${panel(n)}"><div class="bd-u" data-at="${o.at}" data-snd="pop"><div class="bd-h" style="width:${o.hs}px"><div>${o.top || `<div class="bd-j">${hero(n, { cls: "breathe", ex: o.ex })}</div>`}</div></div>
+  <div class="bd-b"><i class="bd-w" style="top:${o.win}px"></i></div><p class="pl bd-n" style="font-size:${fitTo(n, o.w * 1.04, o.nz, KAN)}px;clip-path:polygon(0 8%,100% 0,97% 100%,3% 94%)">${n}</p><b class="bd-s big ex" style="top:${o.nz * 1.5}px;font-size:${o.sz}px">${o.s}</b></div></div>`;
+LOOK.board = () => {
+  sky("#FFF4DA"); const n = BOARD.length, top = Math.max(1, ...BOARD.map(b => b.to)), gain = [...BOARD].filter(b => b.to > b.from).sort((x, y) => y.a - x.a), gap = Math.min(520, 2600 / Math.max(1, gain.length));
+  const T1 = 2300, T2 = T1 + gain.length * gap + 700, lead = RANKED[0], was = BOARD.find(b => b.a === 0), jump = [...BOARD].sort((x, y) => (y.a - y.b) - (x.a - x.b))[0], by = jump.a - jump.b;
+  const news = lead !== was ? `${lead.n} takes the lead!` : by > 2 ? `${jump.n} jumps ${by} places!` : by > 0 ? `${jump.n} leaps over ${RANKED[jump.b + 1].n}!` : "Nobody moved. Thrilling.";
+  const q = (b, sel) => document.querySelector(`[data-b="${b.n}"] ${sel || ""}`.trim()), again = (e, c) => { e.classList.remove(c); void e.offsetWidth; e.classList.add(c); };
+  const me = BOARD.find(b => b.n === "Sam"), quip = me.place === 1 ? "You're winning. Nobody likes you." : me.b === n - 1 ? "You're last. Far too honest." : me.place === 2 ? "You're 2nd. So close, so annoying." : `You're ${nth(me.place)}. Lie better.`;
+  at(T2 + 900, () => put(TV ? `<div class="slam in" style="right:64px;top:64px;z-index:9"><p class="pl" style="font-size:${fitTo(news, 760, 58, KAN)}px;transform:rotate(-2deg)">${news}</p></div>` : `<div class="slam in" style="left:14px;top:86px;z-index:9"><p class="pl" style="font-size:19px">${news}</p></div>`));
+  gain.forEach((b, i) => at(T1 + i * gap, () => { const g = b.to - b.from; snd("ding"); q(b, ".bd-j") && again(q(b, ".bd-j"), "yay"); score(b, b.to);
+    q(b).insertAdjacentHTML("beforeend", TV ? `<div class="bd-p in" style="left:${W * .62}px;bottom:calc(100% + ${hs * .5}px)">${plus(g, Math.max(84, W * .5))}</div>` : `<div class="bd-p in" style="left:${barW(b.to) + 36 - rh * .42}px;top:${-rh * .16}px">${plus(g, rh * .78)}</div>`); }));
+  at(T2, () => { snd("whoosh"); document.querySelectorAll(".bd-p").forEach(e => e.classList.add("gone")); BOARD.forEach(b => { const e = q(b); if (b.b < b.a) { e.classList.add("over"); q(b, ".bd-j") && again(q(b, ".bd-j"), "hop"); } place(b, b.b); }); sun(lead, lead.to); });
+  // TV: towers. Tallest on the left
+  const g = n > 8 ? 12 : 26, W = Math.min(300, (1800 - (n - 1) * g) / n), hs = W * 1.16, X = (1920 - n * W - (n - 1) * g) / 2, nz = Math.min(50, W * .26), sz = Math.min(130, W * .56), lo = nz * 1.5 + sz + 24, hi = 1080 - 246 - hs * 1.04, tall = v => lo + (hi - lo) * Math.max(0, v) / top;
+  // phone: lanes
+  const y0 = 124, foot = 104, rh = Math.min(88, (innerHeight - y0 - foot - 12) / n), full = innerWidth - 36 - 54, barW = v => full * (.58 + .42 * Math.max(0, v) / top);
+  function place(b, r) { const e = q(b); if (TV) e.style.left = X + r * (W + g) + "px"; else { e.style.top = y0 + r * rh + "px"; q(b, ".bd-k").textContent = b.place; } }
+  function score(b, v) { q(b, ".bd-v").textContent = v; if (TV) { q(b).style.height = tall(v) + "px"; if (b === was) sun(b, v); } else { q(b, ".bd-bar").style.width = barW(v) + "px"; q(b, ".bd-sc").style.left = barW(v) + 41 + "px"; } }
+  function sun(b, v) { const e = document.querySelector(".bd-sun"); if (!e || !TV) return; e.style.left = X + (b === lead && b.to === v ? b.b : b.a) * (W + g) + W / 2 - hs * .78 + "px"; e.style.bottom = tall(v) + hs * .5 - hs * .78 + "px"; }
+  if (TV) { at(0, () => sun(was, was.from)); return `<div class="sc">${city(CREAMY, 1920, 620, 23, 1.15, [.7, .9]).replace('class="city"', 'class="city" style="position:absolute;left:0;top:460px;width:1920px;height:620px"')}
+      <div class="left" data-at="100" style="left:84px;top:38px;z-index:5"><p class="pl g" style="font-size:42px">After round 9 of 10</p></div><div class="slam" data-at="250" data-snd="slam" style="left:80px;top:100px;z-index:5"><h1 class="big" style="font-size:132px;color:var(--ink);transform:rotate(-1.5deg)">Liars' League</h1></div>
+      <div class="bd-sun"><div class="pop" data-at="1500">${waffle("#FFC01E", "#F79A0A", `width:${hs * 1.56}px;position:relative`)}</div></div>
+      ${BOARD.map(b => tower(b.n, { x: X + b.a * (W + g), w: W, h: tall(b.from), hs, at: 500 + (n - 1 - b.a) * 90, s: `<span class="bd-v">${b.from}</span>`, nz, sz, win: lo })).join("")}</div>`; }
+  return `<div class="sc">${waffle("#FFD25A", "#FFC83A", "right:-90px;top:-120px;width:300px")}
+      <div class="left" data-at="100" style="left:14px;top:16px;z-index:5"><p class="pl g" style="font-size:17px">After round 9 of 10</p></div><div class="slam" data-at="250" style="left:14px;top:46px;z-index:5"><h1 class="big" style="font-size:43px;color:var(--ink)">Liars' League</h1></div>
+      ${BOARD.map(b => `<div class="bd-r" data-b="${b.n}" style="top:${y0 + b.a * rh}px;height:${rh}px;--fw:${Math.min(62, rh)}px;--c:${panel(b.n)}">${b.n === "Sam" ? `<i style="position:absolute;inset:0;background:var(--gold);clip-path:polygon(0 4%,100% 0,100% 96%,0 100%)"></i>` : ""}<div class="left" data-at="${400 + b.a * 70}" style="position:absolute;inset:0"><b class="bd-k big" style="position:absolute;left:0;width:36px;text-align:center;top:50%;transform:translateY(-54%);font-size:${Math.min(28, rh * .55)}px;color:var(--ink)">${1 + BOARD.filter(o => o.from > b.from).length}</b>
+        <div class="bd-bar" style="width:${barW(b.from)}px"><span style="font-size:${fitTo(b.n, barW(Math.min(b.from, b.to)) - Math.min(62, rh) - 30, Math.min(28, rh * .56), KAN)}px">${b.n}</span><span class="bd-face"><span class="bd-j" style="position:absolute;inset:0">${hero(b.n)}</span></span></div><b class="bd-sc" style="left:${barW(b.from) + 41}px;font-size:${Math.min(36, rh * .62)}px"><span class="bd-v">${b.from}</span></b></div></div>`).join("")}
+      <div class="band" style="left:0;right:0;bottom:0;height:${foot}px;clip-path:polygon(0 12px,100% 0,100% 100%,0 100%);z-index:4"></div>
+      <div class="left" data-at="${T2 + 1100}" style="left:16px;right:12px;bottom:18px;z-index:5"><p style="font-size:${fitTo(quip, 356, 24, KAN)}px">${quip}</p><p style="font-size:16px;color:var(--gold);margin-top:3px">Waiting for ${DASH} to start the next round</p></div></div>`;
+};
+/* The final round. Very quick: lights out, the waffle signal goes up, everyone turns to face it. Plays once, after the
+   second-last leaderboard and before the category vote. */
+LOOK.final = () => {
+  sky("#2B1F3D"); const [a, b] = RANKED, gap = a.to - b.to, me = BOARD.find(x => x.n === "Sam"), pts = v => `${v} point${v === 1 ? "" : "s"}`;
+  const top = gap ? `${a.n} leads by ${gap}` : `${a.n} and ${b.n} are level`, mine = me !== a ? (me.to === a.to ? "You're level at the top" : `You're ${pts(a.to - me.to)} behind ${a.n}`) : gap ? `You're winning by ${gap}` : `You're level with ${b.n}`;
+  const beam = on => document.querySelector(".fr-b").classList.toggle("on", on);
+  at(500, () => { beam(true); snd("tick"); }); at(590, () => beam(false)); at(800, () => { beam(true); document.querySelector(".fr").classList.add("lit"); snd("slam"); });
+  const n = PLAYERS.length, vw = TV ? 1920 : innerWidth, vh = TV ? 1080 : innerHeight, rows = !TV && n > 4 ? 2 : 1, per = Math.ceil(n / rows), w = Math.min(TV ? 285 : vh * .175, vw / per * (TV ? 1.12 : 1.2));
+  const cx0 = vw / 2, cy = TV ? 330 : vh * .27, R = TV ? 300 : Math.min(172, vh * .24), lx = TV ? 1660 : vw - 20;
+  const crowd = PLAYERS.map((p, i) => { const row = Math.floor(i / per), inRow = Math.min(per, n - row * per); return `<div class="fr-h" style="left:${((i % per) + .5) / inRow * vw - w / 2}px;bottom:${(rows - 1 - row) * w * .66 - (TV ? 24 : 10)}px;width:${w}px;z-index:${row + 3}"><div class="up" data-at="${60 + i * 25}">${hero(p, { cls: "breathe", ex: "smug" })}</div></div>`; }).join("");
+  return `<div class="sc fr">${city(["#382A4D", "#241932", INK, "#241932"], TV ? 1920 : 780, TV ? 620 : 420, 19, TV ? 1.1 : .62, [.1, .3]).replace('class="city"', `class="city" style="position:absolute;left:0;bottom:0;width:100%;height:${TV ? 620 : 330}px"`)}
+    <div class="fr-b"><svg viewBox="0 0 ${vw} ${vh}" style="position:absolute;inset:0;width:100%;height:100%">${pg(`${lx - 14},${vh} ${lx + 14},${vh} ${cx0 + R * .96},${cy + R * .3} ${cx0 - R * .7},${cy - R * .7}`, "#6B4A22")}${pg(`${lx - 6},${vh} ${lx + 8},${vh} ${cx0 + R * .96},${cy + R * .3} ${cx0 + R * .1},${cy - R * .2}`, "#8A6224")}</svg>
+      ${waffle("#FFC01E", "#F79A0A", `position:absolute;left:${cx0 - R}px;top:${cy - R}px;width:${2 * R}px`)}</div>
+    ${crowd}
+    <div style="left:0;right:0;top:${cy - R}px;height:${2 * R}px;display:grid;place-items:center;z-index:8"><h1 class="big ex" style="font-size:${TV ? 250 : fitTo("Final", vw * .67, 118)}px;line-height:.86;text-align:center;transform:rotate(-6deg)"><span class="slam" data-at="1050" data-snd="slam" data-shake="1200" style="display:block;position:static">Final</span><span class="slam" data-at="1400" data-snd="slam" data-shake="1550" style="display:block;position:static">round!</span></h1></div>
+    <div style="left:0;right:0;top:${cy + R + (TV ? 14 : 18)}px;display:grid;justify-items:center;gap:${TV ? 14 : 9}px;z-index:9"><p class="pl g pop" data-at="2100" style="position:static;font-size:${TV ? 50 : 22}px">${TV ? top : mine}</p><p class="pl pop" data-at="2500" style="position:static;font-size:${TV ? 50 : fitTo("Gamble your lie: double or triple points", vw - 56, 21, KAN)}px">Gamble your lie: double or triple points</p></div></div>`;
+};
+/* The end of the game. 3rd, 2nd, then the winner in the cloak. The whole town turns the winner's colour. */
+LOOK.end = () => {
+  const [a, b, c] = RANKED, rest = RANKED.slice(3), T3 = 2900, T1 = T3 + 2700, U = T1 + 1900, A = U + 1950, won = a.n === "Sam", col = panel(a.n), lite = p => `color-mix(in srgb, ${col} ${p}%, #fff)`, dark = p => `color-mix(in srgb, ${col} ${p}%, ${INK})`;
+  sky("#3B2CC9");
+  const un = k => { const e = document.querySelector(".un"); if (e) e.className = "un " + k; };
+  at(2350, () => { const e = document.getElementById("wng"); e.style.transition = "translate .5s cubic-bezier(.6,0,.9,.5)"; e.style.translate = "-160vw 0"; snd("whoosh"); });
+  at(U - 550, () => { un("sh"); snd("tick"); }); at(U, () => { un("go"); snd("whoosh"); }); at(U + 1530, () => snd("whoosh"));
+  at(A, () => { un("go out"); sky(col); snd("tada"); document.getElementById("wnq").remove(); document.getElementById("wnn").style.display = "none"; document.getElementById("wnd").style.visibility = "visible"; document.getElementById("wnr").innerHTML = rain; });
+  if (!TV) at(A + 1300, () => { document.querySelectorAll("#wns,#wnd").forEach(e => { e.style.translate = `0 ${-B}px`; }); });
+  const night = city(TOWN.night, TV ? 1920 : 780, TV ? 620 : 420, 19, TV ? 1.1 : .62, [.1, .3]), day = city([dark(84), dark(66), INK, "#FFC01E"], TV ? 1920 : 780, TV ? 620 : 420, 19, TV ? 1.1 : .62, [.1, .3]), box = TV ? "position:absolute;left:0;top:460px;width:1920px;height:620px" : "position:absolute;left:0;bottom:0;width:100%;height:330px", fit = (h, id, x) => `<div id="${id}" style="inset:0;${x}">${h.replace('class="city"', `class="city" style="${box}"`)}</div>`;
+  const rain = Array.from({ length: 14 }, (_, i) => { const z = (TV ? 90 : 38) * (1 + (i * 7 % 5) * .22); return `<div class="wn-w" style="left:${(i * 37 + 4) % 100}%;width:${z}px;animation-duration:${3.6 + (i * 13 % 7) * .4}s;animation-delay:${-(i * 1.7 % 5)}s">${waffle("#FFC01E", "#F79A0A", "position:relative;width:100%")}</div>`; }).join("");
+  const W = TV ? 330 : Math.min(118, (innerWidth - 24) / 3), hs = W * 1.12, k = TV ? 1 : W / 330, B = TV ? 0 : 168, H1 = TV ? 480 : Math.max(150, Math.min(320, innerHeight - B - hs * 1.2 - 170)), X = TV ? 868 : (innerWidth - 3 * W - 8) / 2, G = TV ? 14 : 4;
+  const pod = (p, i, h, t, top) => p ? tower(p.n, { x: X + i * (W + G), w: W, h, hs: top ? hs * 1.12 : hs, at: t, s: `<span>${p.place}</span>`, nz: 54 * Math.max(k, .42), sz: 210 * Math.max(k, .36), win: 350 * k, ex: "smug", top }) : "";
+  const cloaked = `<div class="un"><div class="un-h">${hero(a.n, { ex: "laugh", cls: "breathe" })}</div><div class="un-c">${cloak()}</div></div>`;
+  const hood1 = pod(a, 1, H1, T1, cloaked).replace(`--c:${col}`, "--c:#FFC01E").replace(/<p class="pl bd-n"[^]*?<\/p>/, m => `<div class="slam" data-at="${A + 60}">${m}</div>`);
+  return `<div class="sc">${fit(night, "wnn", "")}${fit(day, "wnd", "visibility:hidden;transition:translate .6s cubic-bezier(.3,1.3,.5,1)")}<div id="wnr" style="inset:0"></div>
+    <div id="wng" class="right" data-at="150" data-snd="slam" style="left:-60px;right:-60px;top:${TV ? 380 : 250}px;z-index:9;transform:rotate(-4deg)"><div class="band" style="${TV ? "padding:30px 0 50px 170px" : "padding:20px 0 30px 76px"}"><span class="big" style="display:block;font-size:${TV ? 210 : fitTo("the game!", 300, 74)}px">${TV ? "That's the game!" : "That's<br>the game!"}</span></div></div>
+    <div id="wns" style="inset:0;z-index:2;transition:translate .6s cubic-bezier(.3,1.3,.5,1)">${pod(c, 2, H1 * .48, T3)}${pod(b, 0, H1 * .7, T3 + 1300)}${hood1}</div>
+    ${TV ? "" : `<div class="up" data-at="${A + 1300}" style="left:0;right:0;bottom:0;height:${B + 6}px;z-index:4"><div class="band" style="height:100%;clip-path:polygon(0 12px,100% 0,100% 100%,0 100%)"></div></div>`}
+    <div id="wnq" class="left" data-at="${T1 + 300}" style="left:${TV ? 84 : 16}px;top:${TV ? 130 : 34}px;z-index:5"><h1 class="big ex" style="font-size:${TV ? 108 : fitTo("The biggest", 340, 62)}px;transform:rotate(-3deg)">${TV ? "The biggest<br>liar in town is…" : "The biggest<br>liar is…"}</h1></div>
+    <div class="left" data-at="${A + 350}" style="left:${TV ? 84 : 16}px;top:${TV ? 84 : 18}px;z-index:5"><p class="pl g" style="font-size:${TV ? 54 : 20}px">Biggest liar in town</p></div>
+    <div class="slam" data-at="${A + 80}" data-snd="slam" data-shake="${A + 230}" style="left:${TV ? 84 : 16}px;top:${TV ? 172 : 58}px;height:${TV ? 310 : 104}px;display:grid;align-content:center;z-index:5"><h1 class="big ex" style="font-size:${fitTo(TV || !won ? a.n + "!" : "You win!", TV ? 760 : innerWidth - 44, TV ? 300 : 96)}px;transform:rotate(-4deg);transform-origin:0 50%">${TV || !won ? a.n + "!" : "You win!"}</h1></div>
+    ${TV ? `<div class="left" data-at="${A + 900}" style="left:88px;top:500px;z-index:5"><p class="pl" style="font-size:48px">${a.to} points of pure nonsense</p></div>
+      <div class="left" data-at="${A + 1500}" style="left:-60px;bottom:-14px;z-index:3;width:900px"><div class="band" style="padding:34px 60px 48px 148px;clip-path:polygon(0 0,100% 22px,calc(100% - 34px) 100%,0 100%)"><p style="font-size:42px;margin-bottom:14px">Also lied</p>${crew(rest.map(x => x.n), A + 2000, Math.min(350, 2000 / rest.length), 670, 280, 190, 18, { ex: "shock" }, 3)}</div></div>`
+    : `<div style="left:14px;right:12px;bottom:14px;z-index:5"><div class="left" data-at="${A + 1500}"><div style="display:flex;align-items:center;gap:7px;margin-bottom:12px"><p style="font-size:16px;line-height:1.05;margin-right:4px;flex:none">Also<br>lied</p>${rest.map(x => mini(x.n, Math.min(58, (innerWidth - 96 - (rest.length - 1) * 5) / rest.length), A + 1600)).join("")}</div></div><div class="up" data-at="${A + 2400}"><button class="btn" data-tap data-go="lobby">Play again</button></div></div>`}</div>`;
+};
 /* Same beats as the real game: read it, who believes it (P), "Real… or waffle?" (S), the paper's verdict (V),
    then a black shape on a spotlight, and at A the lights come on and the mask comes off. */
 function reveal(a) {
@@ -554,7 +659,6 @@ function reveal(a) {
   return (some || a3) + a1 + paper;
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-n]"); if (b) document.querySelector("[data-rounds]").textContent = b.dataset.n * PLAYERS.length + " rounds"; });
-for (const s of ["board"]) LOOK[s] = LOOK.home; // not drawn yet
 Promise.all([document.fonts.load("100px Shrikhand"), document.fonts.load(KAN)]).then(start, start);
 </script>
 </body>

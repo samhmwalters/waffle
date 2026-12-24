@@ -58,6 +58,7 @@ class Handler(SimpleHTTPRequestHandler):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+    request_queue_size = 128  # Python's default is 5, which drops files when several screens load at once
 
     def handle_error(self, request, client_address):
         pass  # a closed tab isn't worth a traceback
