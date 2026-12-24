@@ -93,6 +93,16 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}
 .cv-c i{display:block;height:100%;border-radius:7%/5%;background:repeating-linear-gradient(90deg,#17101c33 0 .06em,transparent .06em .32em),repeating-linear-gradient(0deg,#17101c33 0 .06em,transparent .06em .32em),var(--c)}
 @keyframes bob{to{transform:translateY(-.12em) rotate(1.5deg)}}
 
+/* writing: a speech bubble to type in, and everyone puts a hood on when they've sent theirs */
+.wr-b{filter:drop-shadow(6px 6px 0 var(--ink))}.wr-b>div{background:var(--cream);color:var(--ink)}
+.wr-t{display:block;width:100%;height:100px;border:0;background:none;resize:none;outline:none;color:var(--ink);font:italic 900 21px/1.16 Kanit;padding:0}.wr-t::placeholder{color:#17101c70}
+.wr-d{position:absolute;display:flex;gap:.28em;background:var(--cream);padding:.5em .55em;clip-path:polygon(0 0,100% 4%,96% 78%,40% 80%,26% 100%,24% 80%,4% 78%)}.wr-d i{width:.4em;height:.4em;margin-bottom:.34em;border-radius:50%;background:var(--ink);animation:dot .9s ease-in-out infinite alternate}.wr-d i:nth-child(2){animation-delay:.2s}.wr-d i:nth-child(3){animation-delay:.4s}
+@keyframes dot{to{transform:translateY(-.3em)}}
+.sc.hot{transition:background .12s}.sc.hot.odd{background:#8E0F1C}
+.panic{animation:panic .16s linear infinite alternate}@keyframes panic{from{transform:translate(-.5%,.3%) rotate(-.7deg)}to{transform:translate(.5%,-.3%) rotate(.7deg)}}
+.sweat{position:absolute;width:7%;aspect-ratio:2/3;background:#8AD3FF;clip-path:path("M0 0");clip-path:polygon(50% 0,82% 45%,100% 70%,82% 94%,50% 100%,18% 94%,0 70%,18% 45%);animation:sweat .8s ease-in infinite}@keyframes sweat{0%{transform:scale(.2)}30%{transform:scale(1)}100%{transform:translateY(420%);visibility:hidden}}
+.hot .tick{animation:tk2 .34s cubic-bezier(.3,0,.3,1)}@keyframes tk2{0%{scale:1.22}60%{scale:.94}}
+
 /* choosing a hero */
 .hp-g{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:min(100px,14.3vh);gap:7px}
 .hp-t{position:relative;overflow:hidden;background:var(--c);clip-path:polygon(7% 0,100% 0,93% 100%,0 100%);padding:0;transition:transform .12s}
@@ -100,7 +110,7 @@ button,input{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer}
 .hp-t.on{background:var(--cream)}.hp-t:active{transform:scale(.94)}
 .hp-t.no{background:#ffffff1a;cursor:default}.hp-t.no svg{opacity:.45}
 .hp-t span{position:absolute;left:0;right:0;bottom:0;padding:1px 4px 3px;font-size:13px;background:var(--ink);color:var(--cream);white-space:nowrap}
-.hp-t.nope{animation:nope .35s}@keyframes nope{25%{translate:-6px 0}50%{translate:6px 0}75%{translate:-3px 0}}
+.nope{animation:nope .35s}@keyframes nope{25%{translate:-6px 0}50%{translate:6px 0}75%{translate:-3px 0}}
 .qr{display:block;width:100%;height:100%}
 
 /* form */
@@ -282,6 +292,93 @@ const lit = c => { const col = CAT[c].c, mix = p => `color-mix(in srgb, ${col} $
     <div style="left:18px;right:22px;bottom:20px;display:flex;align-items:flex-end;justify-content:space-between"><div class="left in" style="animation-delay:.7s"><p style="font-size:22px;line-height:1.08;white-space:nowrap">${DASH}'s picking<br>a card</p><p style="font-size:16px;color:var(--gold);margin-top:7px">Get your lies ready</p></div><div style="display:flex;gap:11px">${cards(50)}</div></div></div>`; };
 document.addEventListener("click", e => { const b = e.target.closest("button[data-cv]"); if (b && !counted) { snd("pop", true); cast("Sam", b.dataset.cv); chan.postMessage("vote:" + b.dataset.cv); } });
 LOOK.cats = () => { counted = false; return vote("cats"); }; LOOK.tie = () => { counted = false; return vote("tie"); };
+/* Writing. The screen stays in the category's colour. Everyone but the Dasher writes. The Dasher heckles on the TV.
+   When only one's left the clock drops to 30 seconds, like the real game. */
+const PROMPT = {
+  Words: [WORD, "What does this word mean?", "Write a definition"], Acronyms: ["SPCSCPG", "What does this acronym stand for?", "What it stands for"],
+  Dates: ["12 September 1940", "What happened on this date?", "What happened"], Movies: ["The Navigator: A Medieval Odyssey (1988)", "What's this film about?", "The plot in one line"],
+  People: ["William Cavendish-Scott-Bentinck", "Who was this person?", "Who they were"],
+};
+const TOPIC = PROMPT[Q.get("card")] ? Q.get("card") : "Words", WRITERS = PLAYERS.filter(p => p !== DASH);
+// a prompt in as many lines (up to three) as makes it biggest in a W by H box
+function block(t, W, H, max) {
+  const w = t.split(/(?<=[-:\s])/); let best = { z: 0 };
+  const go = (i, l) => { if (i === w.length) { const z = Math.min(H / l.length / .98, ...l.map(x => fitTo(x.trim(), W, max))); if (z > best.z) best = { z, l }; return; } if (l.length) go(i + 1, [...l.slice(0, -1), l[l.length - 1] + w[i]]); if (l.length < 3) go(i + 1, [...l, w[i]]); };
+  go(0, []); return `<span style="display:block;font-size:${Math.floor(best.z)}px;line-height:.98">${best.l.join("<br>")}</span>`;
+}
+let sent = new Set(), hot = false;
+const JEER = [n => `${n}'s in. Suspiciously quick.`, n => `${n}'s done. This'll be good.`, n => `${n}'s in. I can smell it from here.`, n => `${n}'s done. Bold.`, n => `${n}'s in. Oh dear.`, n => `${n}'s done. That was a choice.`];
+const heckle = t => { const e = document.getElementById("wrh"); if (e) { e.textContent = t; e.style.fontSize = fitTo(t, 1000, 50, KAN) + "px"; const b = e.closest(".wr-b"); b.classList.remove("in"); void b.offsetWidth; b.classList.add("in"); } };
+const dots = z => `<span class="wr-d" style="font-size:${z}px;right:7%;top:5%;z-index:2"><i></i><i></i><i></i></span>`;
+function writing() {
+  sent = new Set(); hot = false; const [t, ask, hint] = PROMPT[TOPIC], n = WRITERS.length, c = CAT[TOPIC].c; sky(c);
+  const others = WRITERS.filter(p => p !== "Sam"), step = Math.min(3600, 15000 / others.length), order = [...others.slice(1), others[0]];
+  order.forEach((p, i) => at(4200 + i * step, () => hood(p)));
+  const lite = `color-mix(in srgb, ${c} 86%, #fff)`, lite2 = `color-mix(in srgb, ${c} 93%, #fff)`;
+  if (!TV) return phoneWrite(t, ask, hint, waffle(lite, lite2, "right:-120px;top:250px;width:420px"));
+  const W = 1980 / n;
+  return `<div class="sc" id="wrs">${waffle(lite, lite2, "right:-160px;top:-300px;width:1050px").replace('class="wf"', 'class="wf sway"')}
+    <div class="left" data-at="150" style="left:84px;top:44px"><p class="pl g" style="font-size:46px">${ask}</p></div>
+    <div class="slam" data-at="500" data-snd="slam" data-shake="650" style="left:84px;top:122px"><h1 class="big ex" style="transform:rotate(-2deg);transform-origin:0 50%">${block(t, 1440, 224, 270)}</h1></div>
+    <div class="clk pop" data-at="800" style="right:76px;top:44px;width:270px;height:270px">${waffle("#FFC01E", "#F79A0A")}<span class="big ex" data-clock="m" style="font-size:80px"></span></div>
+    <div class="up" data-at="1500" style="left:84px;top:372px">${card(DASH, 158, 0).replace('class="up"', 'class="up in"')}</div>
+    <div class="wr-b pop" data-at="1900" style="left:268px;top:392px;transform-origin:0 50%"><div style="padding:22px 56px 28px 62px;clip-path:polygon(24px 6%,100% 0,98.5% 100%,24px 94%,24px 62%,0 50%,24px 36%)"><p id="wrh" style="font-size:50px;line-height:1.1;white-space:nowrap">I know the answer. You lot don't.</p></div></div>
+    <div class="lb-w" style="left:-30px;right:-30px;bottom:-2px;height:512px;--gap:14px;--foot:${n > 7 ? 84 : 124}px"><div class="lb">${WRITERS.map((p, i) => `<div class="lb-s" data-at="${900 + i * 90}" data-w="${p}" style="--c:${panel(p)}"><div class="lb-h">${hero(p, { cls: "breathe" })}</div>${dots(Math.min(60, W * .17)).replace('class="', 'data-dots class="')}<p class="lb-n" style="font-size:${fitTo(p, W - 60 - (i ? 0 : 24), n > 7 ? 48 : 60, KAN)}px">${p}${n > 7 ? "" : "<small>Writing…</small>"}</p></div>`).join("")}</div></div></div>`;
+}
+const roster = w => `<div style="display:flex;gap:4px">${WRITERS.map(p => `<div data-w="${p}">${mini(p, w, 500).replace('cv-m pop', 'cv-m pop')}</div>`).join("")}</div>`;
+function phoneWrite(t, ask, hint, sun) {
+  const n = WRITERS.length;
+  return `<div class="sc ${hot ? "hot" : ""}" id="wrs">${sun}
+    <div class="left" data-at="100" style="left:12px;top:12px"><p class="pl g" style="font-size:${fitTo(ask, 214, 16, KAN)}px">${ask}</p></div>
+    <div class="slam" data-at="300" style="left:16px;top:44px"><h1 class="big ex" style="transform:rotate(-2deg);transform-origin:0 50%">${block(t, innerWidth - 136, 62, 52)}</h1></div>
+    <div class="clk pop" data-at="500" style="right:12px;top:14px;width:88px;height:88px">${waffle("#FFC01E", "#F79A0A")}<span class="big ex" data-clock="${hot ? "s" : "m"}" style="font-size:${hot ? 56 : 26}px"></span></div>
+    <div class="wr-b up" data-at="600" id="wrb" style="left:12px;right:14px;top:116px;z-index:4"><div id="wri" style="height:196px;padding:15px 18px 0;clip-path:polygon(0 2%,100% 0,98.5% 88%,60% 88.5%,52% 100%,49% 88.5%,1% 90%)">${typing(hint, hot ? "A man who reads the whole menu ou" : "")}</div></div>
+    <div id="wrme" class="up" data-at="750" style="left:0;right:0;top:300px;bottom:92px"><div class="${hot ? "panic" : ""}" style="position:absolute;inset:0">${meNow()}</div></div>
+    <div id="wrn" style="left:0;right:0;bottom:112px;z-index:5;text-align:center"></div>
+    <div class="band" style="left:0;right:0;bottom:0;height:98px;z-index:4;clip-path:polygon(0 10px,100% 0,100% 100%,0 100%)"></div>
+    <div style="left:16px;right:12px;bottom:12px;z-index:5;display:grid;gap:5px"><p style="font-size:17px;line-height:1.02"><span id="wrc" style="color:var(--gold)">0 of ${n}</span> lies in</p>${roster(Math.min(46, (358 - (n - 1) * 4) / n))}</div></div>`;
+}
+const typing = (hint, v = "") => `<textarea class="wr-t" maxlength="200" placeholder="${hint}. Make it sound real" aria-label="Your fake answer">${v}</textarea><button class="btn" data-send style="font-size:27px;padding:8px 16px 11px">Send it</button>`;
+const meNow = () => `<svg-wrap style="position:absolute;inset:0;display:grid;place-items:end center">${sent.has("Sam") ? mystery("height:100%;width:auto") : hero("Sam", { ex: hot ? "shock" : "smug", cls: "breathe", st: "height:100%;width:auto" })}</svg-wrap>`;
+const note = t => { const e = document.getElementById("wrn"); if (e) e.innerHTML = t ? `<p class="pl g slam in" style="font-size:20px">${t}</p>` : ""; };
+// someone's sent theirs: hood on
+function hood(p, on = true) {
+  if (!document.getElementById("wrs") || sent.has(p) === on) return; on ? sent.add(p) : sent.delete(p);
+  const e = document.querySelector(`[data-w="${p}"]`), left = WRITERS.filter(x => !sent.has(x)); snd("pop");
+  if (e && TV) { const h = e.querySelector(".lb-h"); h.innerHTML = on ? mystery() : hero(p, { cls: "breathe" }); h.style.animation = "none"; void h.offsetWidth; h.style.animation = ""; e.querySelector("[data-dots]").style.display = on ? "none" : ""; const m = e.querySelector("small"); if (m) m.textContent = on ? "Ready" : "Writing…"; }
+  if (e && !TV) { const w = parseFloat(e.firstElementChild.style.width); e.innerHTML = on ? `<i class="cv-m pop in" style="width:${w}px;height:${w}px;background:${panel(p)}">${mystery()}</i>` : mini(p, w, 0).replace("cv-m pop", "cv-m pop in"); }
+  const k = document.getElementById("wrc"); if (k) k.textContent = `${sent.size} of ${WRITERS.length}`;
+  if (hot) return;
+  if (!left.length) heckle("All in. One of you is about to be found out.");
+  else if (left.length === 1 && on) { heckle(`Just you now, ${left[0]}. No pressure.`); if (clockEnd - Date.now() > 30000) { clockEnd = Date.now() + 30400; clockAll = 30; } if (left[0] === "Sam") note("Everyone else is in. Hurry up!"); }
+  else if (on) heckle(JEER[(sent.size - 1) % JEER.length](p));
+}
+let mine = "";
+function sendMine(back) { // Sam's phone: send it, or change it
+  const i = document.getElementById("wri"), hint = PROMPT[TOPIC][2];
+  if (!back) { const v = i.querySelector("textarea").value.trim(); if (!v) { const b = document.getElementById("wrb"); b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope"); return snd("tick", true); } mine = v; }
+  i.innerHTML = back ? typing(hint, mine) : `<p style="height:100px;font-size:${mine.length > 110 ? 16 : mine.length > 60 ? 20 : 25}px;line-height:1.12;overflow:hidden"></p><button class="btn" data-unsend style="font-size:22px;padding:11px 16px 13px;background:var(--ink);color:var(--cream)">Change it</button>`;
+  if (!back) i.querySelector("p").textContent = mine;
+  hood("Sam", !back); const m = document.getElementById("wrme"); m.innerHTML = `<div style="position:absolute;inset:0">${meNow()}</div>`; m.classList.remove("in"); void m.offsetWidth; m.classList.add("in");
+  note(back ? "" : "Nobody knows it's you"); snd(back ? "pop" : "whoosh", true); chan.postMessage(back ? "unsent" : "sent");
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-send]")) sendMine(false); if (e.target.closest("[data-unsend]")) sendMine(true); });
+window.addEventListener("message", e => { if (e.origin !== location.origin || !["sent", "unsent"].includes(e.data) || !TV) return; hood("Sam", e.data === "sent"); if (hot) { const h = document.getElementById("hrh"); if (e.data === "sent" && h) { h.innerHTML = mystery(); h.className = ""; document.getElementById("hrn")?.remove(); document.querySelector(".hot")?.classList.remove("odd"); document.getElementById("hrt").textContent = "Phew. Got it."; } } });
+LOOK.write = writing;
+// the last ten seconds: whoever's left, sweating
+LOOK.hurry = () => {
+  sent = new Set(WRITERS.filter(p => p !== "Sam")); hot = true; sky("#E8261C");
+  for (let i = 0; i < 10; i++) at(400 + i * 1000, () => { const s = document.querySelector(".hot"); if (s && !sent.has("Sam")) s.classList.toggle("odd"); });
+  const [t, ask, hint] = PROMPT[TOPIC], sun = waffle("#FF4A36", "#F53A2A", TV ? "right:-20px;top:-10px;width:1120px" : "right:-120px;top:250px;width:420px");
+  if (!TV) { at(700, () => { WRITERS.forEach(p => { const e = document.querySelector(`[data-w="${p}"]`); if (e && sent.has(p)) { const w = parseFloat(e.firstElementChild.style.width); e.innerHTML = `<i class="cv-m pop in" style="width:${w}px;height:${w}px;background:${panel(p)}">${mystery()}</i>`; } }); document.getElementById("wrc").textContent = `${sent.size} of ${WRITERS.length}`; note("Write anything!"); }); at(9000, () => { if (!sent.has("Sam")) { note("Time's up!"); snd("womp"); } }); return phoneWrite(t, ask, hint, sun); }
+  at(9000, () => { if (!sent.has("Sam")) { document.getElementById("hrn")?.remove(); document.getElementById("hrt").textContent = ""; put(`<div class="slam in" style="left:70px;top:330px;z-index:9"><h1 class="big ex" style="font-size:${fitTo("Time's up!", 960, 330)}px;transform:rotate(-5deg)">Time's up!</h1></div>`); snd("womp"); } });
+  return `<div class="sc hot" id="wrs">${sun}
+    <div class="up" data-at="100" style="right:-10px;bottom:-20px;width:1060px"><div id="hrh" class="panic" style="position:relative">${hero("Sam", { ex: "shock" })}<i class="sweat" style="left:33%;top:22%"></i><i class="sweat" style="left:62%;top:27%;animation-delay:.4s"></i></div></div>
+    <div class="left" data-at="200" style="left:84px;top:60px;z-index:4"><p class="pl g" style="font-size:52px">${t}</p></div>
+    <div class="slam" data-at="250" data-snd="slam" style="left:90px;top:90px;z-index:3"><b id="hrn" class="big ex" data-clock="s" style="display:block;font-size:760px;line-height:1.02"></b></div>
+    <div class="band" style="left:-40px;right:-40px;bottom:-30px;height:250px;transform:rotate(-2deg);z-index:4"></div>
+    <div class="left" data-at="500" style="left:84px;bottom:44px;z-index:5"><p id="hrt" class="big" style="font-size:132px;transform:rotate(-2deg)">Write anything, Sam!</p></div></div>`;
+};
 /* Same beats as the real game: read it, who believes it (P), "Real… or waffle?" (S), the paper's verdict (V),
    then a black shape on a spotlight, and at A the lights come on and the mask comes off. */
 function reveal(a) {
@@ -346,7 +443,7 @@ function reveal(a) {
   return (some || a3) + a1 + paper;
 }
 document.addEventListener("click", e => { const b = e.target.closest("[data-n]"); if (b) document.querySelector("[data-rounds]").textContent = b.dataset.n * PLAYERS.length + " rounds"; });
-for (const s of ["write", "hurry", "vote", "board"]) LOOK[s] = LOOK.home; // not drawn yet
+for (const s of ["vote", "board"]) LOOK[s] = LOOK.home; // not drawn yet
 Promise.all([document.fonts.load("100px Shrikhand"), document.fonts.load(KAN)]).then(start, start);
 </script>
 </body>
