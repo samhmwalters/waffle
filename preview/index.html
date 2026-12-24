@@ -39,6 +39,7 @@ select{padding:6px 8px;border:2px solid var(--ink);border-radius:10px;background
   <div class="mark"></div>
   <div class="seg" id="views"><button data-v="phone">Phone</button><button data-v="laptop">Laptop</button><button data-v="tv">TV</button><button data-v="all">All</button></div>
   <select id="scene" aria-label="Scene"></select>
+  <select id="many" aria-label="How many players"></select>
   <button class="re" id="replay">Replay</button>
   <span class="live" id="live">Loading…</span>
 </div>
@@ -49,7 +50,7 @@ select{padding:6px 8px;border:2px solid var(--ink);border-radius:10px;background
 <script>
 // The real index.html runs in three frames (Sam's phone, Grant's laptop, the TV) on a pretend Firebase kept in this page.
 // When index.html is saved, only the frames reload. The pretend room stays put, so you land back on the same moment.
-// Jump straight to anything with the address: /#scene=reveal&view=tv   (or play("reveal"), show("tv") in the console)
+// Jump straight to anything with the address: /#scene=reveal&view=tv&n=8   (or play("reveal"), show("tv") in the console)
 
 // ---------- a tiny pretend Firebase ----------
 let ROOT = {};
@@ -88,15 +89,16 @@ window.MOCKFB = {
 };
 
 // ---------- the pretend room (Sam is you, everyone else is a bot) ----------
-const NAMES = { sam: "Sam", grant: "Grant", uri: "Uri", ben: "Ben", joel: "Joel" };
-const EXTRA = { priya: "Priya", tom: "Tom", jess: "Jess", dan: "Dan", chris: "Christopher" };
-const WRITERS = ["sam", "grant", "uri", "ben"];
+// The "players" menu says how many are in it (2 to 12). They join in this order.
+const CAST = [["sam", "Sam", "porkies"], ["grant", "Grant", "whopper"], ["joel", "Joel", "pants"], ["uri", "Uri", "codswallop"], ["ben", "Ben", "blag"], ["jess", "Jess", "direction"], ["mo", "Mo", "rot"], ["priya", "Priya", "flannel"], ["tom", "Tom", "poppycock"], ["carol", "Aunty Carol", "malarkey"], ["alex", "Alexander", "balderdash"], ["nan", "Nan", "nan"]];
+const NAMES = Object.fromEntries(CAST.map(c => [c[0], c[1]])), SCORES = [6, 8, 4, 3, 5, 2, 7, 1, 9, 0, 3, 4];
 const CARD = { c: "words", p: "Snollygoster", a: "A clever person who can't be trusted, usually a politician", i: 9999 };
+const CLOSE = "A dodgy politician who's too clever to get caught.";
 const FAKES = {
-  sam: "A pastry filled with jam and clotted cream.",
-  grant: "A goblin that steals socks out of the washing machine.",
-  uri: "Someone who snores so loudly they wake the neighbours.",
-  ben: "An old word for a ghost that only turns up at Christmas, mostly to complain about the food."
+  sam: "A pastry filled with jam and clotted cream.", grant: "A goblin that steals socks out of the washing machine.", joel: "A tiny shovel for eating soup.",
+  uri: "Someone who snores so loudly they wake the neighbours.", ben: "An old word for a ghost that only turns up at Christmas, mostly to complain about the food.",
+  jess: "A very small argument.", mo: "The noise a duck makes when it's surprised.", priya: "A hat worn to weddings by people who weren't invited.", tom: "Someone who claps when the plane lands.",
+  carol: "What's left in the pan when everyone says they're full.", alex: "A Victorian dance banned for causing too many sprained ankles.", nan: "A biscuit you find in a coat pocket."
 };
 const BANK = {
   words: ["A small brass tool for trimming candle wicks", "An old Scottish word for a muddy puddle", "A dance done at weddings in Cornwall", "The crust left at the bottom of a cooking pot", "A sailor's word for a really lazy deckhand"],
@@ -114,94 +116,109 @@ const room = () => (ROOT.rooms && ROOT.rooms.DEMO) || null;
 const upd = obj => MOCKFB.update({ path: "rooms/DEMO" }, obj);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const number = opts => shuffle(opts).map((o, i) => ({ ...o, n: i + 1 }));
-const options = () => number([{ id: "real", t: CARD.a + "." }, ...WRITERS.map(id => ({ id, t: FAKES[id] }))]);
-const readPlan = opts => DEVS.phone.f.contentWindow.__G.readPlan(opts);
-let round = 2;
-function baseRoom(more = {}) {
-  round++;
-  const scores = { sam: 6, grant: 8, uri: 3, ben: 5, joel: 4 }, players = {};
-  Object.keys(NAMES).forEach((id, i) => { players[id] = { name: NAMES[id], score: scores[id], joinedAt: i }; });
-  const tvAt = room() && room().tvAt; // keep the TV's check-in
-  return { tvAt, hostId: "sam", phase: "writing", turns: 2, players, order: ["joel", "sam", "grant", "uri", "ben"], round, dasherId: "joel", dashed: { joel: 1, sam: 1, grant: 1 }, card: CARD, used: { 9999: true }, ...more };
+const G = () => DEVS.phone.f.contentWindow.__G; // the game's own timings
+let N = 5, round = 2;
+const ids = () => CAST.slice(0, N).map(c => c[0]), but = (...x) => ids().filter(id => !x.includes(id)), pick = (o, l) => Object.fromEntries(l.map(id => [id, o[id]]));
+const every = (l, f) => Object.fromEntries(l.map((id, i) => [id, typeof f === "function" ? f(id, i) : f]));
+function baseRoom(more = {}) { // round 3 of a game. Joel's the Dasher (or Grant, if there's only two of you)
+  round++; const l = ids(), players = {}, r0 = room() || {}, D = l.includes("joel") ? "joel" : "grant";
+  l.forEach((id, i) => { players[id] = { name: NAMES[id], score: SCORES[i], joinedAt: i + 1, hero: CAST[i][2] }; });
+  return { tvAt: r0.tvAt, tvOn: r0.tvOn, hostId: "sam", phase: "writing", turns: 2, players, order: [D, ...l.filter(id => id !== D)], round, dasherId: D, dashed: { [D]: 1, sam: 1, grant: 1 }, card: CARD, used: { 9999: true }, ...more };
 }
-function crowd(r) { Object.keys(EXTRA).forEach((id, i) => { r.players[id] = { name: EXTRA[id], score: [2, 7, 1, 9, 3][i], joinedAt: 10 + i }; r.order.push(id); }); return r; } // 10 players
-const TIED = { 2: ["sam", "uri"], 3: ["grant", "sam", "uri"], 5: ["ben", "grant", "joel", "sam", "uri"] };
+const allDashed = () => every(ids(), 2);
+const picking = more => baseRoom({ hb: 1, phase: "picking", pickEnds: now() + 31000, card: null, used: null, ...more });
+const PICK = (cat, tally) => ({ tally: tally || { [cat]: 3 }, top: [cat], how: "win", cat, n: 3, at: now() - 9000, end: now() - 100 });
+const choosing = (cards, cat, more) => picking({ dasherId: "sam", phase: "choosing", pickEnds: null, choices: cards, chooseEnds: now() + 21000, pick: PICK(cat), ...more });
+const lobby = () => baseRoom({ hb: 1, phase: "lobby", turns: 1, dasherId: null, dashed: null, order: null, card: null, used: null });
+const catv = f => picking({ catVotes: every(ids(), f) });
+const writing = (inn, ms, more = {}) => { const r = baseRoom(more); return { ...r, fakes: pick(FAKES, inn.filter(id => id !== r.dasherId && r.players[id])), writeEnds: now() + ms }; };
+const voteRoom = (more = {}, fakes) => { const r = baseRoom(more), w = ids().filter(id => id !== r.dasherId), f = fakes || pick(FAKES, w), shut = r.close || {}; return { ...r, phase: "voting", fakes: f, options: number([{ id: "real", t: CARD.a + "." }, ...Object.keys(f).filter(id => !shut[id]).map(id => ({ id, t: f[id] }))]), readAt: now() - 60000, readEnds: now() - 1000, voteEnds: now() + 86000 }; };
+const reading = r => { const e = G().readPlan(r.options).total; return { ...r, hb: 1, readAt: now(), readEnds: now() + e, voteEnds: now() + e + 90000 }; };
+const voted = (r, f, more) => ({ ...r, votes: every(Object.keys(r.fakes).filter(id => !(r.close || {})[id]), f), fav: Object.keys(r.fakes).find(id => id !== "sam" && !(r.close || {})[id]) || null, voteEnds: now() + 60000, ...more });
+const any = r => id => shuffle(r.options.filter(o => o.id !== id))[0].id;
+const board = r => atStep(Object.assign(r, { phase: "reveal", options: [{ id: "real", t: CARD.a + ".", n: 1 }], fakes: null, votes: null, deltas: { sam: 3, joel: 1, [ids()[N - 1]]: 2 }, revealAt: 1 }), s => s.type === "board", -600);
 function tieRoom(n, more) {
-  const r = baseRoom(), ids = TIED[n], others = { grant: 11, uri: 9, ben: 8, joel: 6, sam: 7 };
-  Object.keys(r.players).forEach(id => { r.players[id].score = ids.includes(id) ? 14 : others[id]; });
-  return Object.assign(r, { dasherId: null, dashed: { sam: 2, grant: 2, uri: 2, ben: 2, joel: 2 }, card: null }, more);
+  const r = baseRoom(), tied = ids().slice(0, n); Object.keys(r.players).forEach((id, i) => { r.players[id].score = tied.includes(id) ? 14 : 11 - i; });
+  return Object.assign(r, { dasherId: null, dashed: allDashed(), card: null }, more);
 }
-const woFull = n => tieRoom(n, { phase: "end", endAt: now(), wo: { ids: TIED[n], n: 0, pending: true } });
-const woWrite = n => tieRoom(n, { phase: "writing", card: CARD, writeEnds: now() + 120000, wo: { ids: TIED[n], n: 1, live: true } });
-const picking = more => baseRoom({ hb: 1, phase: "picking", pickEnds: now() + 30000, card: null, used: null, ...more });
-const choosing = (cards, more) => picking({ dasherId: "sam", phase: "choosing", pickEnds: null, choices: cards, chooseEnds: now() + 20000, pick: { tally: { words: 3 }, how: "win", reason: "win", cat: "words", slices: [["words", 1]], at: now() - 9000, end: now() - 3000 }, ...more });
-const lobby = () => baseRoom({ hb: 1, phase: "lobby", turns: 1, dasherId: null, dashed: null, card: null, used: null });
-const board = r => Object.assign(r, { phase: "reveal", options: [{ id: "real", t: CARD.a + ".", n: 1 }], votes: null, deltas: { sam: 3, uri: 2, joel: 1 }, revealAt: now() - 13800 });
+const tied = n => ids().slice(0, n);
+const woFull = n => tieRoom(n, { phase: "end", endAt: now(), wo: { ids: tied(n), n: 0, pending: true } });
+const woWrite = n => tieRoom(n, { phase: "writing", card: CARD, writeEnds: now() + 120000, wo: { ids: tied(n), n: 1, live: true } });
+const atStep = (r, f, into = 0) => { for (let t = now(), x = into; x < 200000; x += 5) { const q = G().revealPlan({ ...r, revealAt: t - x }).steps.find(f); if (q && Math.abs(q.start + into - x) < 6) return { ...r, revealAt: t - x }; } return r; }; // jump to a step of the reveal
+const woRes = (n, tally, next) => atStep(tieRoom(n, { phase: "reveal", card: CARD, fakes: pick(FAKES, tied(n)), options: number([{ id: "real", t: CARD.a + "." }, ...tied(n).map(id => ({ id, t: FAKES[id] }))]), votes: null, revealAt: now() - 60000, wo: { ids: tied(n), n: 1, live: true, tally: every(tied(n), (id, i) => tally[i]), ...(next ? { next: tied(next) } : { winner: "sam", rank: every(tied(n), (id, i) => i) }) } }), s => s.type === "wores", -600);
 
 // ---------- scenes: [name, what you'll see, the room] ----------
 const SCENES = {
   "Play it through": {
-    live: ["Full round", "You vote, Joel picks the card, you write a fake. Bots do the rest. Grant's bot waits about 12s in case you play him on the laptop.", () => picking()],
-    liveD: ["Full round, you're the Dasher", "You pick the card, start the vote and pick a favourite.", () => picking({ dasherId: "sam", dashed: { joel: 1, sam: 1 } })],
-    final: ["Final round (gamble)", "Send your fake, then gamble it.", () => picking({ dashed: { joel: 2, sam: 2, grant: 2, uri: 2, ben: 2 } })]
+    live: ["Full round", "You vote, Joel picks the card, you write a lie. Bots do the rest. Grant's bot waits about 12s in case you play him on the laptop.", () => picking()],
+    liveD: ["Full round, you're the Dasher", "You pick the card, check the answers and pick a favourite.", () => picking({ dasherId: "sam", dashed: { joel: 1, sam: 1 } })],
+    final: ["Final round, from the start", "The big moment, then the vote. Send your lie, then gamble it.", () => { const t = now() + 6920; return picking({ dashed: allDashed(), introEnds: t, pickEnds: t + 31000 }); }]
   },
   "Before the game": {
     home: ["Home page", "Starting a game here makes a pretend room.", null],
+    homeQR: ["Home page, from a QR code", "What you get when you scan the code on the TV.", null],
     lobby: ["Lobby", "You're the host. Press Start and the bots play a whole game.", () => lobby()],
-    lobby10: ["Lobby, 10 players", "Press Start to play a full game with 10.", () => crowd(lobby())]
+    guest: ["Lobby, Grant's the host", "", () => ({ ...lobby(), hostId: "grant" })],
+    empty: ["Lobby, started by the TV", "Nobody's joined yet, so it's only on the TV.", () => ({ ...lobby(), players: null, hostId: null, tvOn: now() })]
   },
   "Category vote and card": {
     cv: ["Category vote", "Bots vote within a few seconds.", () => picking()],
-    cvWin: ["Clear winner", "", () => picking({ catVotes: { sam: "words", grant: "words", uri: "words", ben: "dates", joel: "random" } })],
-    cvDash: ["Tie, the Dasher decides", "", () => picking({ catVotes: { sam: "people", grant: "people", uri: "dates", joel: "dates", ben: "movies" } })],
-    cvTie: ["Tie, the wheel decides", "", () => picking({ catVotes: { sam: "people", grant: "people", uri: "dates", ben: "dates", joel: "movies" } })],
-    cvRand: ["Random wins", "", () => picking({ catVotes: { sam: "random", grant: "random", uri: "random", ben: "words", joel: "initials" } })],
-    choose: ["You pick the card", "", () => choosing(CHOICES.words)],
-    chooseMix: ["You pick from 3 mixed cards", "", () => choosing(CHOICES.mixed, { pick: { tally: { random: 3 }, how: "win", reason: "win", cat: "random", slices: [["random", 1]], at: now() - 9000, end: now() - 3000 } })],
-    watch: ["Joel picks the card", "", () => choosing(CHOICES.words, { dasherId: "joel" })]
+    cvWin: ["Clear winner", "", () => catv((id, i) => ["words", "words", "random", "words", "dates"][i % 5])],
+    cvDash: ["Tie, the Dasher decides", "", () => catv((id, i) => ["people", "people", "dates", "dates", "movies"][i % 5])],
+    cvTie: ["Tie, pot luck", "", () => catv((id, i) => ["people", "people", "movies", "dates", "dates"][i % 5])],
+    cvRand: ["Random wins", "", () => catv((id, i) => ["random", "random", "initials", "random", "words"][i % 5])],
+    choose: ["You pick the card", "", () => choosing(CHOICES.words, "words")],
+    chooseMix: ["You pick from 3 mixed cards", "", () => choosing(CHOICES.mixed, "random")],
+    watch: ["Joel picks the card", "", () => { const r = choosing(CHOICES.words, "words"); r.dasherId = r.order[0]; return r; }]
   },
   "Writing": {
-    write: ["Writing", "Uri and Ben are already in.", () => baseRoom({ fakes: { uri: FAKES.uri, ben: FAKES.ben }, writeEnds: now() + 170000 })],
-    write35: ["Writing, 35 seconds left", "The alarm goes off at 30, the countdown at 10.", () => baseRoom({ fakes: { uri: FAKES.uri, ben: FAKES.ben }, writeEnds: now() + 35000 })],
-    judge: ["You're the Dasher, judging", "Mark anything close enough, then start the vote.", () => baseRoom({ hb: 1, phase: "judging", dasherId: "sam", fakes: { grant: FAKES.grant, uri: FAKES.uri, ben: "A dodgy politician who's too clever to get caught.", joel: "A tiny shovel for eating soup." } })]
+    write: ["Writing", "Some are already in.", () => writing(["uri", "ben", "jess", "tom"], 170000)],
+    write35: ["Writing, 35 seconds left", "The alarm goes off at 30, the countdown at 10.", () => writing(["uri", "ben", "jess", "tom"], 35000)],
+    write12: ["Writing, 12 seconds left", "The TV turns red and picks on whoever's left.", () => writing(["uri", "ben", "jess", "tom", "nan"], 12500)],
+    dash: ["You're the Dasher, they're writing", "", () => writing(["uri", "ben", "jess", "tom"], 170000, { dasherId: "sam" })],
+    gamble: ["Final round: gamble your lie", "", () => writing(["sam", "uri", "ben", "jess", "tom"], 170000, { dashed: allDashed(), allIn: true, bets: { uri: 2, jess: 3 } })],
+    judge: ["You're the Dasher: too close?", "Ben's is basically right. Tap it, or start the vote.", () => baseRoom({ hb: 1, phase: "judging", dasherId: "sam", judgeEnds: now() + 32000, fakes: { ...pick(FAKES, but("sam")), ...(N > 4 ? { ben: CLOSE } : {}) } })],
+    judged: ["Joel's checking the answers", "", () => ({ ...writing(but("mo"), 0), writeEnds: null, phase: "judging", judgeEnds: now() + 32000 })]
   },
   "Voting": {
-    read: ["Answers coming in", "", () => { const o = options(), t = now(), e = t + readPlan(o).total; return baseRoom({ hb: 1, phase: "voting", fakes: FAKES, options: o, readAt: t, readEnds: e, voteEnds: e + 90000 }); }],
-    vote: ["Voting", "", () => baseRoom({ phase: "voting", fakes: FAKES, options: options(), votes: { uri: "real", ben: "grant" }, voteEnds: now() + 85000 })],
-    vote35: ["Voting, 35 seconds left", "", () => baseRoom({ phase: "voting", fakes: FAKES, options: options(), votes: { uri: "real", ben: "grant" }, voteEnds: now() + 35000 })],
-    favD: ["You pick your favourite fake", "Everyone's voted. The reveal starts when you pick.", () => {
-      const f = { grant: FAKES.grant, uri: FAKES.uri, ben: FAKES.ben, joel: "A tiny shovel for eating soup." };
-      return baseRoom({ hb: 1, dasherId: "sam", phase: "voting", fakes: f, options: number([{ id: "real", t: CARD.a + "." }, ...Object.keys(f).map(id => ({ id, t: f[id] }))]), votes: { grant: "real", uri: "joel", ben: "uri", joel: "grant" }, readAt: now() - 60000, readEnds: now() - 50, voteEnds: now() + 90000 });
-    }]
+    read: ["Answers coming in", "", () => reading(voteRoom())],
+    vote: ["Voting", "", () => { const r = voteRoom(); r.votes = { uri: "real", ben: "grant" }; return r; }],
+    vote15: ["Voting, 15 seconds left", "", () => { const r = voteRoom({ hb: 1 }); r.voteEnds = now() + 15000; r.votes = { uri: "real", ben: "grant" }; return r; }],
+    fav: ["You pick your favourite lie", "Everyone's voted. The reveal starts when you pick.", () => { const r = voteRoom({ dasherId: "sam" }); return voted(r, any(r), { fav: null }); }],
+    close: ["You basically got it", "You sit this vote out.", () => { const r = voteRoom({ close: { sam: true } }); r.fakes.sam = CLOSE; return r; }]
   },
   "Reveal": {
-    reveal: ["Reveal", "Order and votes change every time.", () => { const o = options(), v = {}; WRITERS.forEach(id => { v[id] = shuffle(o.filter(x => x.id !== id))[0].id; }); return baseRoom({ phase: "voting", fakes: FAKES, options: o, votes: v, fav: "ben", voteEnds: now() + 60000 }); }],
-    finalRv: ["Reveal with gambles", "", () => baseRoom({ dashed: { joel: 2, sam: 2, grant: 2, uri: 2, ben: 2 }, allIn: true, bets: { sam: 2, grant: 3, uri: 2 }, fav: "ben", phase: "voting", fakes: FAKES, options: options(), votes: { sam: "grant", grant: "real", uri: "sam", ben: "sam" }, voteEnds: now() + 60000 })],
-    board: ["Leaderboard", "", () => board(baseRoom())],
-    board10: ["Leaderboard, 10 players", "", () => board(crowd(baseRoom()))]
+    reveal: ["Reveal", "Order and votes change every time.", () => { const r = voteRoom(); return voted(r, any(r)); }],
+    revealD: ["Reveal, you're the Dasher", "", () => { const r = voteRoom({ dasherId: "sam" }); return voted(r, any(r)); }],
+    nobody: ["Nobody finds the real one", "", () => { const r = voteRoom(); return voted(r, id => (id === "grant" ? "sam" : "grant")); }],
+    all: ["Everyone finds the real one", "", () => voted(voteRoom(), "real")],
+    closeRv: ["Someone was basically right", "", () => { const r = voteRoom({ close: { sam: true } }); r.fakes.sam = CLOSE; return voted(r, any(r)); }],
+    finalRv: ["Reveal with gambles", "", () => { const r = voteRoom({ dashed: allDashed(), allIn: true, bets: { sam: 2, grant: 3, uri: 2 } }); return voted(r, id => (id === "sam" ? "grant" : id === "grant" ? "real" : "sam")); }],
+    board: ["Leaderboard", "", () => board(baseRoom())]
   },
   "End of the game": {
-    end: ["Final scores and podium", "", () => baseRoom({ phase: "end", endAt: now() })],
-    end10: ["Final scores, 10 players", "", () => crowd(baseRoom({ phase: "end", endAt: now() }))],
+    end: ["Final scores", "", () => baseRoom({ phase: "end", endAt: now() })],
     after: ["Final screen", "", () => baseRoom({ phase: "end", endAt: now() - 600000 })],
-    wo2: ["Waffle-off, 2 tied", "You v Uri. From the podium, through the rules, into the writing.", () => woFull(2)],
-    wo3: ["Waffle-off, 3 tied", "You, Grant and Uri. Ben and Joel are the jury.", () => woFull(3)],
-    wo5: ["Waffle-off, everyone tied", "No jury, so you vote on each other's.", () => woFull(5)],
+    joint: ["Joint winners", "Only happens if the host ends the game during a Waffle-off.", () => { const r = tieRoom(2, { phase: "end", endAt: now() }); return r; }],
+    wo2: ["Waffle-off, 2 tied", "You and Grant. From the podium, through the rules, into the writing.", () => woFull(2)],
+    wo3: ["Waffle-off, 3 tied", "Everyone else is the jury.", () => woFull(3)],
+    woAll: ["Waffle-off, everyone tied", "No jury, so you vote on each other's.", () => woFull(N)],
     wo2w: ["Waffle-off writing, 2 tied", "", () => woWrite(2)],
-    wo5w: ["Waffle-off writing, everyone", "", () => woWrite(5)]
+    woWin: ["Waffle-off, you win it", "", () => woRes(2, [2, 1])],
+    woTie: ["Waffle-off, still tied", "", () => woRes(3, [1, 1, 0], 2)]
   }
 };
-const FLAT = Object.assign({}, ...Object.values(SCENES));
+const FLAT = Object.assign({}, ...Object.values(SCENES)), HOME = ["home", "homeQR"];
 
 // ---------- bots ----------
 const plan = {};
 const due = (key, ms) => { const t = now(); if (plan[key] == null) { plan[key] = t + ms; return false; } if (plan[key] && t >= plan[key]) { plan[key] = 0; return true; } return false; };
 const secs = (r, k, d) => ((r.settings && r.settings[k]) || d) * 1000;
 const lastRound = r => Object.keys(r.players).every(id => ((r.dashed || {})[id] || 0) >= (r.turns || 1));
-const fakeFor = (r, k) => { const b = BANK[r.card.c] || BANK.words; return b[(r.round + k) % b.length] + (k >= b.length ? ", but only in Wales" : ""); };
-function botVotes(r, ids, realOdds) {
+const fakeFor = (r, k) => { const b = BANK[r.card.c] || BANK.words, i = r.round + k; return b[i % b.length] + (k >= b.length ? ", but only in Wales" : "") + (k >= 2 * b.length ? " on a Tuesday" : ""); };
+function botVotes(r, l, realOdds) {
   const opts = Object.values(r.options);
-  ids.forEach(id => {
+  l.forEach(id => {
     if (id === "sam" || (r.votes || {})[id] || !due(`${r.round}|v|${id}`, 1500 + Math.random() * 4000 + (id === "grant" ? 12000 : 0))) return;
     const mine = opts.filter(o => o.id !== id && o.id !== "real");
     upd({ [`votes/${id}`]: Math.random() < realOdds || !mine.length ? "real" : mine[Math.floor(Math.random() * mine.length)].id });
@@ -212,22 +229,22 @@ function bots() {
   const t = now(), rd = r.round, order = Object.values(r.order || {}).filter(id => r.players[id]), slow = id => (id === "grant" ? 12000 : 0);
   const canVote = r.phase === "voting" && r.options && (!r.readEnds || t >= r.readEnds);
   if (r.wo && r.wo.live) {
-    const ids = (r.wo.ids || []).filter(id => r.players[id]), jury = order.filter(id => !ids.includes(id));
-    if (r.phase === "writing" && r.card) ids.forEach((id, k) => { if (id !== "sam" && !(r.fakes || {})[id] && due(`${rd}|w|${id}`, 2500 + Math.random() * 5000 + slow(id))) upd({ [`fakes/${id}`]: fakeFor(r, k) }); });
-    if (canVote) botVotes(r, jury.length ? jury : ids, 0.3);
+    const inIt = (r.wo.ids || []).filter(id => r.players[id]), jury = order.filter(id => !inIt.includes(id));
+    if (r.phase === "writing" && r.card) inIt.forEach((id, k) => { if (id !== "sam" && !(r.fakes || {})[id] && due(`${rd}|w|${id}`, 2500 + Math.random() * 5000 + slow(id))) upd({ [`fakes/${id}`]: fakeFor(r, k) }); });
+    if (canVote) botVotes(r, jury.length ? jury : inIt, 0.3);
     return;
   }
   if (!r.hb) return;
   const writers = order.filter(id => id !== r.dasherId);
-  if (r.phase === "picking" && !r.pick) order.forEach(id => { if (id !== "sam" && !(r.catVotes || {})[id] && due(`${rd}|c|${id}`, 1500 + Math.random() * 3000 + slow(id))) upd({ [`catVotes/${id}`]: shuffle(["words", "dates", "people", "movies", "initials", "random"])[0] }); });
-  if (r.phase === "choosing" && r.choices && r.dasherId !== "sam" && due(`${rd}|ch`, 6000)) upd({ card: shuffle(Object.values(r.choices))[0], choices: null, chooseEnds: null, phase: "writing", writeEnds: t + secs(r, "write", 180), allIn: lastRound(r) || null });
+  if (r.phase === "picking" && !r.pick && t > (r.introEnds || 0)) order.forEach(id => { if (id !== "sam" && !(r.catVotes || {})[id] && due(`${rd}|c|${id}`, 1500 + Math.random() * 3000 + slow(id))) upd({ [`catVotes/${id}`]: shuffle(["words", "dates", "people", "movies", "initials", "random"])[0] }); });
+  if (r.phase === "choosing" && r.choices && r.dasherId !== "sam" && due(`${rd}|ch`, 5000)) upd({ card: shuffle(Object.values(r.choices))[0], choices: null, chooseEnds: null, phase: "writing", writeEnds: t + G().CAPE + secs(r, "write", 180), allIn: lastRound(r) || null });
   if (r.phase === "writing" && r.card) writers.forEach((id, k) => {
-    if (id === "sam" || (r.fakes || {})[id] || !due(`${rd}|w|${id}`, 2500 + Math.random() * 5000 + slow(id))) return;
+    if (id === "sam" || (r.fakes || {})[id] || !due(`${rd}|w|${id}`, 2500 + Math.random() * 6000 + slow(id))) return;
     upd({ [`fakes/${id}`]: fakeFor(r, k), ...(r.allIn ? { [`bets/${id}`]: [null, 2, 3][k % 3] } : {}) });
   });
-  if (r.phase === "judging" && r.dasherId !== "sam" && due(`${rd}|j`, 2500)) {
-    const dot = x => x.replace(/\.?$/, "."), opts = number([{ id: "real", t: dot(r.card.a) }, ...Object.entries(r.fakes || {}).filter(([id]) => r.players[id]).map(([id, x]) => ({ id, t: dot(x) }))]), e = t + readPlan(opts).total;
-    upd({ phase: "voting", options: opts, votes: null, close: null, readAt: t, readEnds: e, voteEnds: e + secs(r, "vote", 90) });
+  if (r.phase === "judging" && r.dasherId !== "sam" && due(`${rd}|j`, 4500)) {
+    const dot = x => x.replace(/\.?$/, "."), opts = number([{ id: "real", t: dot(r.card.a) }, ...Object.entries(r.fakes || {}).filter(([id]) => r.players[id]).map(([id, x]) => ({ id, t: dot(x) }))]), e = t + G().readPlan(opts).total;
+    upd({ phase: "voting", options: opts, votes: null, close: null, judgeEnds: null, readAt: t, readEnds: e, voteEnds: e + secs(r, "vote", 90) });
   }
   if (canVote) {
     botVotes(r, writers.filter(id => !(r.close || {})[id]), 0.35);
@@ -245,7 +262,7 @@ const DEVS = {
 };
 const $ = id => document.getElementById(id), stage = $("stage");
 const hash = new URLSearchParams(location.hash.slice(1));
-let view = DEVS[hash.get("view")] || hash.get("view") === "all" ? hash.get("view") : "phone", scene = FLAT[hash.get("scene")] ? hash.get("scene") : "live", GAME = "";
+let view = DEVS[hash.get("view")] || hash.get("view") === "all" ? hash.get("view") : "phone", scene = FLAT[hash.get("scene")] ? hash.get("scene") : "live", GAME = ""; N = Math.max(2, Math.min(12, +hash.get("n") || 5));
 Object.entries(DEVS).forEach(([k, d]) => {
   d.el = document.createElement("div"); d.el.className = `dev ${k}`;
   d.el.innerHTML = `<div class="bez"><div class="scr"><iframe title="${d.who}"></iframe></div></div><div class="who">${d.who}</div>`;
@@ -258,7 +275,7 @@ window.__fail = fail;
 function prelude(d) {
   return `<script>(function(){var m={waffle_id:${JSON.stringify(d.id)},waffle_name:${JSON.stringify(NAMES[d.id] || "")}};
     Storage.prototype.getItem=function(k){return k in m?m[k]:null};Storage.prototype.setItem=function(k,v){m[k]=String(v)};Storage.prototype.removeItem=function(k){delete m[k]};
-    history.replaceState=function(){};${scene === "home" ? "" : `window.__TV=${d.tv};`}
+    history.replaceState=function(){};${scene === "homeQR" ? `var U=URLSearchParams;window.URLSearchParams=function(){return new U("?room=WFFL")};` : ""}${HOME.includes(scene) ? "" : `window.__TV=${d.tv};`}
     addEventListener("error",function(e){if(e.message)parent.__fail(${JSON.stringify(d.who)}+": "+e.message+(e.lineno>20?" (about line "+(e.lineno-9)+")":""))});
     addEventListener("unhandledrejection",function(e){parent.__fail(${JSON.stringify(d.who)}+": "+(e.reason&&e.reason.message||e.reason))});
     var ce=console.error;console.error=function(x){ce.apply(console,arguments);if(x&&x.stack)parent.__fail(${JSON.stringify(d.who)}+": "+x.message)};
@@ -274,7 +291,6 @@ async function loadGame() {
   const missing = (m[1] + "," + m[2]).split(",").map(x => x.trim()).filter(x => x && !MOCKFB[x]);
   if (missing.length) fail(`The pretend Firebase in preview/index.html doesn't have: ${missing.join(", ")}`);
   GAME = src.replace(FB, () => `const {${m[1]},${m[2]}} = parent.MOCKFB;`)
-    .replace("`${location.origin}${location.pathname}?room=${code}`", "`https://timetowaffle.netlify.app/?room=${code}`")
     .replace('location.href = location.pathname + "?demo"', 'parent.open("/index.html?demo")');
 }
 function loadFrames() { // the room stays as it is
@@ -302,22 +318,24 @@ function vols() { Object.entries(DEVS).forEach(([k, d]) => { try { const w = d.f
 setInterval(vols, 500);
 
 // ---------- controls ----------
-const remember = () => history.replaceState(null, "", `#scene=${scene}&view=${view}`);
+const remember = () => history.replaceState(null, "", `#scene=${scene}&view=${view}${N === 5 ? "" : "&n=" + N}`);
 function show(v) { view = v; document.querySelectorAll("[data-v]").forEach(b => b.classList.toggle("on", b.dataset.v === v)); fit(); vols(); remember(); }
 async function play(k) {
   if (!FLAT[k]) throw new Error(`No scene called ${k}. Try: ${Object.keys(FLAT).join(", ")}`);
-  const swap = (scene === "home") !== (k === "home") || k === "home"; scene = k; $("scene").value = k; $("note").textContent = FLAT[k][1]; $("note").style.display = FLAT[k][1] ? "" : "none"; remember();
+  const swap = HOME.includes(scene) || HOME.includes(k); scene = k; $("many").value = N; $("scene").value = k; $("note").textContent = FLAT[k][1]; $("note").style.display = FLAT[k][1] ? "" : "none"; remember();
   Object.keys(plan).forEach(x => delete plan[x]);
-  if (k === "home") ROOT = {};
+  if (HOME.includes(k)) ROOT = { rooms: { WFFL: { ...lobby(), hostId: "grant", players: Object.fromEntries(Object.entries(lobby().players).filter(([id]) => id !== "sam")) } } };
   else { if (swap) MOCKFB.set({ path: "rooms/DEMO" }, lobby()); }
   if (swap) await loadFrames();
-  if (k !== "home") MOCKFB.set({ path: "rooms/DEMO" }, FLAT[k][2]());
+  if (!HOME.includes(k)) MOCKFB.set({ path: "rooms/DEMO" }, FLAT[k][2]());
 }
 $("scene").innerHTML = Object.entries(SCENES).map(([g, s]) => `<optgroup label="${g}">${Object.entries(s).map(([k, x]) => `<option value="${k}">${x[0]}</option>`).join("")}</optgroup>`).join("");
+$("many").innerHTML = Array.from({ length: 11 }, (_, i) => `<option value="${i + 2}">${i + 2} players</option>`).join("");
+$("many").addEventListener("change", e => { N = +e.target.value; play(scene); });
 $("scene").addEventListener("change", e => play(e.target.value));
 $("replay").addEventListener("click", () => play(scene));
 $("views").addEventListener("click", e => { const b = e.target.closest("[data-v]"); if (b) show(b.dataset.v); });
-addEventListener("hashchange", () => { const q = new URLSearchParams(location.hash.slice(1)); if (q.get("view") && q.get("view") !== view) show(q.get("view")); if (FLAT[q.get("scene")] && q.get("scene") !== scene) play(q.get("scene")); });
+addEventListener("hashchange", () => { const q = new URLSearchParams(location.hash.slice(1)); if (q.get("view") && q.get("view") !== view) show(q.get("view")); const m = Math.max(2, Math.min(12, +q.get("n") || 5)), other = m !== N; N = m; if (FLAT[q.get("scene")] && (other || q.get("scene") !== scene)) play(q.get("scene")); });
 
 // ---------- live updates ----------
 const stamp = word => { $("live").textContent = `${word} ${new Date().toLocaleTimeString("en-GB")}`; $("live").classList.remove("off"); };
