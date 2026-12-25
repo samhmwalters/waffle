@@ -93,7 +93,7 @@ window.MOCKFB = {
 const CAST = [["sam", "Sam", "porkies"], ["grant", "Grant", "whopper"], ["joel", "Joel", "pants"], ["uri", "Uri", "codswallop"], ["ben", "Ben", "blag"], ["jess", "Jess", "direction"], ["mo", "Mo", "rot"], ["priya", "Priya", "flannel"], ["tom", "Tom", "poppycock"], ["carol", "Aunty Carol", "malarkey"], ["alex", "Alexander", "balderdash"], ["nan", "Nan", "nan"]];
 const NAMES = Object.fromEntries(CAST.map(c => [c[0], c[1]])), SCORES = [6, 8, 4, 3, 5, 2, 7, 1, 9, 0, 3, 4];
 const CARD = { c: "words", p: "Snollygoster", a: "A clever person who can't be trusted, usually a politician", i: 9999 };
-const CLOSE = "A dodgy politician who's too clever to get caught.";
+const EXACT = "clever person who cant be trusted - usually a politician"; // the real answer, typed sloppily: still counts as word for word
 const FAKES = {
   sam: "A pastry filled with jam and clotted cream.", grant: "A goblin that steals socks out of the washing machine.", joel: "A tiny shovel for eating soup.",
   uri: "Someone who snores so loudly they wake the neighbours.", ben: "An old word for a ghost that only turns up at Christmas, mostly to complain about the food.",
@@ -177,22 +177,22 @@ const SCENES = {
     write12: ["Writing, 12 seconds left", "The TV turns red and picks on whoever's left.", () => writing(["uri", "ben", "jess", "tom", "nan"], 12500)],
     dash: ["You're the Dasher, they're writing", "", () => writing(["uri", "ben", "jess", "tom"], 170000, { dasherId: "sam" })],
     gamble: ["Final round: gamble your lie", "", () => writing(["sam", "uri", "ben", "jess", "tom"], 170000, { dashed: allDashed(), allIn: true, bets: { uri: 2, jess: 3 } })],
-    judge: ["You're the Dasher: too close?", "Ben's is basically right. Tap it, or start the vote.", () => baseRoom({ hb: 1, phase: "judging", dasherId: "sam", judgeEnds: now() + 32000, fakes: { ...pick(FAKES, but("sam")), ...(N > 4 ? { ben: CLOSE } : {}) } })],
-    judged: ["Joel's checking the answers", "", () => ({ ...writing(but("mo"), 0), writeEnds: null, phase: "judging", judgeEnds: now() + 32000 })]
+    lastIn: ["You're the Dasher, last lie coming in", "Ben's written the real answer. It goes straight to the vote when Grant's lands, and Ben sits it out.", () => { const r = writing(but("sam", "grant"), 60000, { hb: 1, dasherId: "sam" }); if (r.fakes.ben) r.fakes.ben = EXACT; return r; }],
+    exact: ["You write the real answer", "Everyone else is in. Send the real answer and see what happens.", () => writing(but("sam"), 60000, { hb: 1 })]
   },
   "Voting": {
     read: ["Answers coming in", "", () => reading(voteRoom())],
     vote: ["Voting", "", () => { const r = voteRoom(); r.votes = { uri: "real", ben: "grant" }; return r; }],
     vote15: ["Voting, 15 seconds left", "", () => { const r = voteRoom({ hb: 1 }); r.voteEnds = now() + 15000; r.votes = { uri: "real", ben: "grant" }; return r; }],
     fav: ["You pick your favourite lie", "Everyone's voted. The reveal starts when you pick.", () => { const r = voteRoom({ dasherId: "sam" }); return voted(r, any(r), { fav: null }); }],
-    close: ["You basically got it", "You sit this vote out.", () => { const r = voteRoom({ close: { sam: true } }); r.fakes.sam = CLOSE; return r; }]
+    close: ["You got it word for word", "You sit this vote out.", () => { const r = voteRoom({ close: { sam: true } }); r.fakes.sam = EXACT; return r; }]
   },
   "Reveal": {
     reveal: ["Reveal", "Order and votes change every time.", () => { const r = voteRoom(); return voted(r, any(r)); }],
     revealD: ["Reveal, you're the Dasher", "", () => { const r = voteRoom({ dasherId: "sam" }); return voted(r, any(r)); }],
     nobody: ["Nobody finds the real one", "", () => { const r = voteRoom(); return voted(r, id => (id === "grant" ? "sam" : "grant")); }],
     all: ["Everyone finds the real one", "", () => voted(voteRoom(), "real")],
-    closeRv: ["Someone was basically right", "", () => { const r = voteRoom({ close: { sam: true } }); r.fakes.sam = CLOSE; return voted(r, any(r)); }],
+    closeRv: ["Someone wrote the real answer", "", () => { const r = voteRoom({ close: { sam: true } }); r.fakes.sam = EXACT; return voted(r, any(r)); }],
     finalRv: ["Reveal with gambles", "", () => { const r = voteRoom({ dashed: allDashed(), allIn: true, bets: { sam: 2, grant: 3, uri: 2 } }); return voted(r, id => (id === "sam" ? "grant" : id === "grant" ? "real" : "sam")); }],
     board: ["Leaderboard", "", () => board(baseRoom())]
   },
@@ -242,10 +242,6 @@ function bots() {
     if (id === "sam" || (r.fakes || {})[id] || !due(`${rd}|w|${id}`, 2500 + Math.random() * 6000 + slow(id))) return;
     upd({ [`fakes/${id}`]: fakeFor(r, k), ...(r.allIn ? { [`bets/${id}`]: [null, 2, 3][k % 3] } : {}) });
   });
-  if (r.phase === "judging" && r.dasherId !== "sam" && due(`${rd}|j`, 4500)) {
-    const dot = x => x.replace(/\.?$/, "."), opts = number([{ id: "real", t: dot(r.card.a) }, ...Object.entries(r.fakes || {}).filter(([id]) => r.players[id]).map(([id, x]) => ({ id, t: dot(x) }))]), e = t + G().readPlan(opts).total;
-    upd({ phase: "voting", options: opts, votes: null, close: null, judgeEnds: null, readAt: t, readEnds: e, voteEnds: e + secs(r, "vote", 90) });
-  }
   if (canVote) {
     botVotes(r, writers.filter(id => !(r.close || {})[id]), 0.35);
     const fakes = Object.values(r.options).filter(o => o.id !== "real");

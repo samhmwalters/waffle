@@ -135,7 +135,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;border-radius:0}button
 .wr-l{position:absolute;left:0;right:0;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 14px 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .wr-r{flex:none;display:flex;align-items:center;gap:10px;text-align:left;background:var(--cream);color:var(--ink);box-shadow:4px 4px 0 var(--ink);padding:6px 10px 7px 6px;font-size:17px;line-height:1.12;width:100%}.wr-r>span:not(.cv-m){flex:1}
 .wr-r.wait{background:#17101c40;color:var(--cream);box-shadow:none}.wr-r small{display:block;font-size:13px;opacity:.7}
-.wr-r.yes{background:#0FA958;color:var(--cream)}.wr-r em{flex:none;font-size:13px;background:var(--ink);color:var(--cream);padding:4px 10px 5px;clip-path:polygon(7% 0,100% 0,93% 100%,0 100%)}
+.wr-r.yes{background:#0FA958;color:var(--cream)}
 .hot .tick{animation:tk2 .34s cubic-bezier(.3,0,.3,1)}@keyframes tk2{0%{scale:1.22}60%{scale:.94}}
 
 /* voting (vt-): an identity parade. Hooded suspects, one at a time, then all lined up behind what they said */
@@ -684,6 +684,10 @@ function tidy(raw, cat) {
   return t + ".";
 }
 
+// The same as the real answer, word for word? Capitals, accents, punctuation and an "a" or "the" at the front don't count.
+const bare = t => String(t || "").toLowerCase().normalize("NFD").replace(/[\p{M}'’]/gu, "").replace(/&/g, " and ").replace(/[^\p{L}\p{N}]+/gu, " ").trim().replace(/^(a|an|the) /, "").replace(/ /g, "");
+const sameWords = (a, b) => !!bare(a) && bare(a) === bare(b);
+
 const LS = {
   get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } },
   set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} },
@@ -694,13 +698,12 @@ if (!myId) { myId = "p" + Math.random().toString(36).slice(2, 10); LS.set("waffl
 let myName = LS.get("waffle_name") || "";
 
 let code = null, room = null, isTV = false, unsub = null;
-let draft = "", draftFor = null, editing = false, closeLocal = {}, busy = false;
-const CLEAR = { card: null, fakes: null, close: null, options: null, votes: null, deltas: null, writeEnds: null, voteEnds: null, editing: null, revealAt: null, pickEnds: null, endAt: null, readAt: null, readEnds: null, pick: null, catVotes: null, wo: null, choices: null, chooseEnds: null, fav: null, bets: null, allIn: null, introEnds: null, judgeEnds: null };
+let draft = "", draftFor = null, editing = false, busy = false;
+const CLEAR = { card: null, fakes: null, close: null, options: null, votes: null, deltas: null, writeEnds: null, voteEnds: null, editing: null, revealAt: null, pickEnds: null, endAt: null, readAt: null, readEnds: null, pick: null, catVotes: null, wo: null, choices: null, chooseEnds: null, fav: null, bets: null, allIn: null, introEnds: null };
 const PICK_MS = 31 * 1000; // 30 seconds (and one for the page to arrive) to vote for the category. If the Dasher hasn't voted by then, their turn is skipped
 const WO_WRITE_MS = 2 * 60 * 1000; // writing time in a Waffle-off
 const CHOOSE_MS = 20 * 1000; // the Dasher's time to pick one of 3 cards (then one gets picked for them)
 const FINAL_MS = 6200; // "Final round!" plays for this long before the last category vote
-const judgeMs = n => 20000 + 3000 * n; // the Dasher's time to check if anyone's got it right. Then the vote starts by itself
 const BET_LOSS = { 2: 2, 3: 4 }; // final-round gamble: lose this if nobody picks your fake
 // The host's settings (room.settings, kept for "Play again"). The defaults are the recommended ones.
 const SETDEF = { write: 180, vote: 90, sfx: true, music: true };
@@ -847,7 +850,6 @@ function enterRoom(c, tv) {
 function news(a, b) {
   if (!a || !b || (a.phase === b.phase && a.round === b.round)) return;
   if (b.phase === "picking" && b.dasherId === myId && !isTV && !b.introEnds) SFX.yes(); // your turn as Dasher is just for you
-  if (b.phase === "judging") SH.go();
   if (a.phase === "picking" && b.phase === "picking" && !a.pick && b.round > a.round && P()[a.dasherId]) toast(`${pn(a.dasherId)} didn't vote in time, so they miss their turn`);
   if (a.phase === "writing" && b.phase === "picking" && a.writeEnds && now() >= a.writeEnds) toast("Nobody wrote anything. Useless. Next round");
   if (["lobby", "picking", "end"].includes(b.phase)) shutSheet();
@@ -988,13 +990,12 @@ function txRoom(check, mutate) {
     mutate(r); return r;
   });
 }
-const toJudge = r => { r.phase = "judging"; r.judgeEnds = now() + CAPE + judgeMs(Object.keys(r.fakes || {}).length); };
 const hasFakes = r => !!(r.fakes && Object.keys(r.fakes).length);
-async function moveToJudging() { const rd = room.round; await txRoom(r => r.phase === "writing" && r.round === rd && hasFakes(r) && !pendingOf(r).length, r => { if (woOn(r)) woToVote(r); else toJudge(r); }); }
+async function moveToVote() { const rd = room.round; await txRoom(r => r.phase === "writing" && r.round === rd && hasFakes(r) && !pendingOf(r).length, r => { if (woOn(r)) woToVote(r); else toVote(r); }); }
 // Writing time's up: decided inside the transaction, so an answer that lands late can't leave the game stuck
 async function writingTimeUp() { const rd = room.round; await txRoom(r => r.phase === "writing" && r.round === rd && now() >= r.writeEnds, r => {
   if (woOn(r)) { if (hasFakes(r)) woToVote(r); else { r.options = [{ id: "real", t: tidy(r.card.a, r.card.c), n: 1 }]; r.votes = null; woScore(r); } } // nobody wrote: still tied
-  else if (hasFakes(r)) toJudge(r); else advanceRoom(r);
+  else if (hasFakes(r)) toVote(r); else advanceRoom(r);
 }); }
 // The Dasher didn't pick in time (phone locked, gone home): skip their turn
 async function pickTimeUp() {
@@ -1005,7 +1006,7 @@ async function pickTimeUp() {
 // Someone's leaving, or the host's removed them. Works at any point: if they were the Dasher before the vote, their round is
 // skipped; if they were the host, someone else is; and if that leaves fewer than two people, the game's over.
 function dropPlayer(r, id) {
-  const wasDasher = r.dasherId === id && ["picking", "choosing", "writing", "judging"].includes(r.phase), p = r.players || {};
+  const wasDasher = r.dasherId === id && ["picking", "choosing", "writing"].includes(r.phase), p = r.players || {};
   delete p[id];
   ["fakes", "editing", "votes", "catVotes", "bets", "close"].forEach(k => { if (r[k]) delete r[k][id]; });
   if (r.fav === id) r.fav = null;
@@ -1050,7 +1051,7 @@ async function startWaffleOff(ids, n, check) {
   });
   if (res && res.committed) { const s = {}; all.forEach(id => { s[`seen/${id}/${card.i}`] = true; }); update(ref(db), s).catch(() => {}); }
 }
-// Fakes are in: straight to the vote (no Dasher, so no "close enough")
+// A Waffle-off's fakes are in: straight to the vote (nobody gets 3 points for writing the real answer here)
 function woToVote(r) {
   const cat = r.card.c, f = r.fakes || {}, opts = [{ id: "real", t: tidy(r.card.a, cat) }];
   finalistsOf(r).forEach(id => { if (f[id]) opts.push({ id, t: tidy(f[id], cat) }); });
@@ -1088,23 +1089,20 @@ async function woWalkover() {
     Object.assign(r, CLEAR); r.wo = w; r.phase = "end"; r.endAt = now();
   });
 }
-// The Dasher's done checking (or their time's up). closeIds = the lies that were basically right: those people get 3 points
-// and sit the vote out, and their answers stay off the list.
-async function startVote(closeIds = []) {
-  const rd = room.round;
-  await txRoom(r => r.phase === "judging" && r.round === rd, r => {
-    const close = {}, cat = r.card.c, opts = [{ id: "real", t: tidy(r.card.a, cat) }];
-    Object.entries(r.fakes || {}).forEach(([pid, t]) => {
-      if (!(r.players || {})[pid] || !t) return;
-      if (closeIds.includes(pid)) close[pid] = true; else opts.push({ id: pid, t: tidy(t, cat) });
-    });
-    openVote(r, opts, Object.keys(close).length ? close : null);
-    if (opts.length === 1) scoreRound(r); // everyone got it basically right: nothing to vote on
+// The fakes are in: straight to the vote. Anyone who's written the real answer word for word gets 3 points and sits the vote out,
+// and their answer stays off the list (it'd be on there twice). Anything that's only close goes in like any other lie.
+function toVote(r) {
+  const close = {}, cat = r.card.c, opts = [{ id: "real", t: tidy(r.card.a, cat) }];
+  Object.entries(r.fakes || {}).forEach(([pid, t]) => {
+    if (!(r.players || {})[pid] || !t) return;
+    if (sameWords(t, r.card.a)) close[pid] = true; else opts.push({ id: pid, t: tidy(t, cat) });
   });
+  openVote(r, opts, Object.keys(close).length ? close : null);
+  if (opts.length === 1) scoreRound(r); // everyone wrote the real answer: nothing to vote on
 }
 function openVote(r, opts, close) {
   const options = shuffle(opts).map((o, i) => ({ ...o, n: i + 1 })), readAt = now(), readEnds = readAt + readPlan(options).total;
-  Object.assign(r, { phase: "voting", close, options, votes: null, editing: null, judgeEnds: null, readAt, readEnds, voteEnds: readEnds + voteMs(r) });
+  Object.assign(r, { phase: "voting", close, options, votes: null, editing: null, readAt, readEnds, voteEnds: readEnds + voteMs(r) });
 }
 async function goReveal() {
   const rd = room.round;
@@ -1158,7 +1156,7 @@ function duties() {
   const rd = room.round, sig = o => JSON.stringify(o || {});
   if (room.phase === "writing") {
     const w = writers(), pend = pendingOf(room);
-    if (w.length && !pend.length) attempt(`judge|${rd}|${room.card.i}|${sig(room.fakes)}|${sig(room.editing)}`, moveToJudging);
+    if (w.length && !pend.length) attempt(`vote|${rd}|${room.card.i}|${sig(room.fakes)}|${sig(room.editing)}`, moveToVote);
     else if (pend.length === 1 && w.length >= 2 && room.writeEnds - now() > LAST_MS + 1500) attempt(`last|${rd}|${room.card.i}|${room.writeEnds}|${pend[0]}`, shortenTimer);
   } else if (room.phase === "voting" && !isReading()) {
     const vs = voters(), v = room.votes || {};
@@ -1726,15 +1724,15 @@ function writing(rl) {
   const c = room.card, cat = CATS[c.c], id = `${room.round}|${c.i}`;
   if (rl !== "tv" && draftFor !== id) { draftFor = id; draft = ""; editing = false; }
   if (rl === "tv") return LAST10() ? hurry() : tvWrite(c, cat);
-  if (rl === "dasher") return room.phase === "judging" ? judging(c, cat) : dasherWrite(c, cat);
+  if (rl === "dasher") return dasherWrite(c, cat);
   return writers().includes(myId) ? phoneWrite(c, cat) : juryWrite(c, cat);
 }
 function tvWrite(c, cat) {
   const w = writers(), n = w.length, W = (VW + 60) / n, D = room.dasherId, wo = woOn(room), [ask, az] = [cat.ask, 46], [l1, l2] = tints(cat.color), big = n > 7;
-  const say = () => { const s = sentIds(), left = w.filter(x => !s.includes(x)); return room.phase === "judging" ? "Right. Let's see these lies." : !s.length ? (room.allIn ? "Last one. Bet you can't fool them." : "I know the answer. You lot don't.") : !left.length ? "All in. One of you is about to be found out." : left.length === 1 ? `Just you now, ${pn(left[0])}. No pressure.` : null; };
+  const say = () => { const s = sentIds(), left = w.filter(x => !s.includes(x)); return !s.length ? (room.allIn ? "Last one. Bet you can't fool them." : "I know the answer. You lot don't.") : !left.length ? "All in. One of you is about to be found out." : left.length === 1 ? `Just you now, ${pn(left[0])}. No pressure.` : null; };
   return {
     page: `write${room.round}`, key: `write${room.round}|${c.i}|${w.join()}`, sky: cat.color,
-    base: () => (room.phase === "judging" ? now() - 6000 : now()),
+    base: () => now(),
     html: () => `<div class="sc">${sway(waffle(l1, l2, "right:-160px;top:-300px;width:1050px"))}
       <div class="left" data-at="150" style="left:84px;top:44px"><p class="pl g" style="font-size:${az}px">${ask}</p>${room.allIn || wo ? `<p class="pl" style="font-size:46px;margin-left:14px">${wo ? "Waffle-off" : "Final round"}</p>` : ""}</div>
       <div class="slam" data-at="500" data-snd="slam" data-shake="650" style="left:84px;top:122px"><h1 class="big ex" style="transform:rotate(-2deg);transform-origin:0 50%">${block(c.p, VW - 480, 224, 270)}</h1></div>
@@ -1744,15 +1742,14 @@ function tvWrite(c, cat) {
       <div id="gmp" style="right:104px;bottom:488px;width:230px;height:1px;z-index:2"></div>
       <div class="lb-w" style="left:-30px;right:-30px;bottom:-2px;height:${px(VH - 568)};--gap:14px;--foot:${big ? 84 : 124}px"><div class="lb">${w.map((p, i) => `<div class="lb-s" data-at="${900 + i * 90}" data-w="${h(p)}" style="--c:${panel(p)}"><div class="lb-h"></div>${dots(Math.min(60, W * .17))}<p class="lb-n" style="font-size:${fitTo(pn(p), W - 60 - (i ? 0 : 24), big ? 48 : 60, KAN)}px">${nm(p)}${big ? "" : `<small></small>`}</p></div>`).join("")}</div></div></div>`,
     sync(first) {
-      const S = PG.S, s = sentIds(), judge = room.phase === "judging"; S.in = S.in || new Set(); S.bets = S.bets || 0;
+      const S = PG.S, s = sentIds(); S.in = S.in || new Set(); S.bets = S.bets || 0;
       const talk = t => { const e = $("wrh"); if (!t || !e || S.say === t) return; S.say = t; e.textContent = t; e.style.fontSize = fitTo(t, 1000, 50, KAN) + "px"; if (!first) again(e.closest(".wr-b"), "in"); };
       let nw = null;
       w.forEach(id => { const on = s.includes(id), e = $$("[data-w]").find(x => x.dataset.w === id); if (!e || (!first && S.in.has(id) === on)) return; const f = e.querySelector(".lb-h"), m = e.querySelector("small");
         if (on) { S.in.add(id); nw = id; } else S.in.delete(id);
-        f.innerHTML = on ? mystery() : hero(id, { cls: "breathe" }); e.querySelector("[data-dots]").style.display = on || judge ? "none" : ""; if (m) m.textContent = on ? "Ready" : judge ? "Too slow" : "Writing…";
+        f.innerHTML = on ? mystery() : hero(id, { cls: "breathe" }); e.querySelector("[data-dots]").style.display = on ? "none" : ""; if (m) m.textContent = on ? "Ready" : "Writing…";
         if (!first) { f.style.animation = "none"; void f.offsetWidth; f.style.animation = ""; snd("pop"); } });
-      if (judge && !S.judge) { S.judge = true; w.forEach(id => { if (s.includes(id)) return; const e = $$("[data-w]").find(x => x.dataset.w === id); if (e) { e.querySelector("[data-dots]").style.display = "none"; const m = e.querySelector("small"); if (m) m.textContent = "Too slow"; } }); }
-      const b = gamblers(); if (b !== S.bets || first) { pile(b, b > S.bets && !first); if (b > S.bets && !first && !judge) talk(EGG[(b - 1) % EGG.length]); S.bets = b; }
+      const b = gamblers(); if (b !== S.bets || first) { pile(b, b > S.bets && !first); if (b > S.bets && !first) talk(EGG[(b - 1) % EGG.length]); S.bets = b; }
       const line = wo ? (juryOf(room).length ? "Fool the jury. Most votes wins." : "Fool the most people to win.") : say(); if (line) talk(line); else if (nw && !first) talk(JEER[(s.length - 1) % JEER.length](pn(nw))); else if (first) talk(JEER[(s.length - 1) % JEER.length](pn(s[s.length - 1])));
     }
   };
@@ -1799,15 +1796,14 @@ const writeFoot = () => `<div class="band" style="left:0;right:0;bottom:0;height
   <div style="left:16px;right:12px;bottom:12px;z-index:8;display:grid;gap:5px"><p style="font-size:17px;line-height:1.02;display:flex;justify-content:space-between"><span><span id="wrc" style="color:var(--gold)"></span> lies in</span><span id="gmn" style="padding-right:6px"></span></p>${rosterRow()}</div>`;
 // Your phone, when you're writing. The box never gets redrawn while you're typing in it
 function phoneWrite(c, cat) {
-  const [l1, l2] = tints(cat.color), mine = () => (room.fakes || {})[myId], D = room.dasherId;
-  const state = () => (mine() && !editing ? "sent" : room.phase === "writing" ? "type" : "none");
+  const [l1, l2] = tints(cat.color), mine = () => (room.fakes || {})[myId];
+  const state = () => (mine() && !editing ? "sent" : "type");
   const boxOf = st => (st === "type" ? `<textarea class="wr-t" id="fake" maxlength="200" placeholder="${h(cat.hint)}. Make it sound real" aria-label="Your fake answer" enterkeyhint="done">${h(draft || mine() || "")}</textarea><button class="btn" data-act="submit" style="font-size:27px;padding:8px 16px 11px">Send it</button>`
-    : st === "sent" ? `<p style="height:100px;font-size:${mine().length > 110 ? 16 : mine().length > 60 ? 20 : 25}px;line-height:1.12;overflow:hidden">${h(mine())}</p>${room.phase === "writing" ? `<button class="btn" data-act="edit" style="font-size:22px;padding:11px 16px 13px;background:var(--ink);color:var(--cream)">Change it</button>` : `<p style="font-size:17px">${woOn(room) ? "That's yours." : `${nm(D)}'s having a read. Voting's next.`}</p>`}`
-    : `<p style="font-size:26px;line-height:1.1">Too slow! Nothing from you this time.</p><p style="font-size:18px;margin-top:10px">You can still vote. That's next.</p>`);
-  const me = (st, hot) => `<div class="${hot && st === "type" ? "panic" : ""}" style="${BOX};display:grid;place-items:end center">${st === "sent" ? mystery("height:100%;width:auto") : hero(myId, { ex: st === "none" || hot ? "shock" : "smug", cls: "breathe", st: "height:100%;width:auto" })}</div>`;
+    : `<p style="height:100px;font-size:${mine().length > 110 ? 16 : mine().length > 60 ? 20 : 25}px;line-height:1.12;overflow:hidden">${h(mine())}</p><button class="btn" data-act="edit" style="font-size:22px;padding:11px 16px 13px;background:var(--ink);color:var(--cream)">Change it</button>`);
+  const me = (st, hot) => `<div class="${hot && st === "type" ? "panic" : ""}" style="${BOX};display:grid;place-items:end center">${st === "sent" ? mystery("height:100%;width:auto") : hero(myId, { ex: hot ? "shock" : "smug", cls: "breathe", st: "height:100%;width:auto" })}</div>`;
   const note = t => { const e = $("wrn"); if (e && PG.S.note !== t) { PG.S.note = t; e.innerHTML = t ? `<p class="pl g slam in" style="font-size:${fitTo(t, VW - 80, 20, KAN)}px">${h(t)}</p>` : ""; } };
   return {
-    page: `write${room.round}`, key: `write${room.round}|${c.i}`, sky: cat.color, base: () => (room.phase === "judging" ? now() - 6000 : now()),
+    page: `write${room.round}`, key: `write${room.round}|${c.i}`, sky: cat.color, base: () => now(),
     html: () => `<div class="sc" id="wrs">${waffle(l1, l2, "right:-120px;top:250px;width:420px")}${writeTop(c, cat)}
       <div class="wr-b up" data-at="600" id="wrb" style="left:12px;right:14px;top:116px;z-index:4"><div id="wri" style="height:196px;padding:15px 18px 0;clip-path:polygon(0 2%,100% 0,98.5% 88%,60% 88.5%,52% 100%,49% 88.5%,1% 90%)"></div></div>
       <div id="wrme" class="up" data-at="750" style="left:0;right:0;top:300px;bottom:92px"></div>
@@ -1819,7 +1815,7 @@ function phoneWrite(c, cat) {
         if (was !== st) { $("wrme").innerHTML = me(st, hot); if (!first) again($("wrme"), "in"); }
       }
       rosterSync(S, first);
-      note(st === "sent" ? (room.phase === "judging" || room.allIn ? "" : "Nobody knows it's you") : st === "none" ? "" : hot ? "Write anything!" : left.length === 1 && left[0] === myId && writers().length > 1 ? "Everyone else is in. Hurry up!" : "");
+      note(st === "sent" ? (room.allIn ? "" : "Nobody knows it's you") : hot ? "Write anything!" : left.length === 1 && left[0] === myId && writers().length > 1 ? "Everyone else is in. Hurry up!" : "");
       if (betOpen() && !editing) { if (!$("gm") && !S.gmWait) { S.gmWait = true; setTimeout(() => { if (PG && PG.S === S) { S.gmWait = false; if (betOpen() && !editing) gambleOpen(first); } }, first ? 0 : 600); } else gambleSync(); } else gambleShut();
     },
     tick(left) { // the last ten seconds
@@ -1858,34 +1854,12 @@ function dasherWrite(c, cat) {
     }
   };
 }
-// ---------- did anyone get it right? (the Dasher's phone) ----------
-// Only for lies that mean the same as the real answer. It isn't where you pick your favourite, so tapping one asks first, and if the
-// Dasher does nothing the vote starts by itself.
-function judging(c, cat) {
-  const list = () => Object.entries(room.fakes || {}).filter(([id]) => P()[id]), any = () => list().some(([id]) => closeLocal[id]);
-  return {
-    page: `judge${room.round}`, key: `judge${room.round}`, sky: cat.color,
-    html: () => `<div class="sc">${waffle(...tints(cat.color), "right:-120px;top:250px;width:420px")}
-      <div class="slam" data-at="150" style="left:16px;top:20px"><h1 class="big ex" style="font-size:${fitTo("Too close?", VW - 130, 48)}px;transform:rotate(-2deg);transform-origin:0 50%">Too close?</h1></div>
-      ${clock(300, "right:14px;top:24px", 78, 36)}
-      <div class="left" data-at="350" style="left:12px;right:14px;top:112px;z-index:3;filter:drop-shadow(5px 5px 0 var(--ink))">${realSlab(c, 18)}</div>
-      <p class="left" data-at="500" style="left:16px;right:16px;top:216px;font-size:17px;line-height:1.14">Has anyone written the same thing as the real answer? If so, tap it: they get 3 points. If not, crack on.</p>
-      <div class="wr-l" id="jgl" style="top:282px;bottom:112px"></div>
-      <div class="band" style="left:0;right:0;bottom:0;height:106px;clip-path:polygon(0 10px,100% 0,100% 100%,0 100%)"></div>
-      <div style="left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom))"><button class="btn" id="jgb" data-act="startvote"></button></div></div>`,
-    mount() { closeLocal = {}; },
-    sync() {
-      swap($("jgl"), list().map(([id, t], i) => `<button class="wr-r ${closeLocal[id] ? "yes" : ""}" data-act="close" data-arg="${h(id)}">${face(id, 42)}<span>${h(tidy(t, c.c))}<small>${nm(id)}</small></span>${closeLocal[id] ? "<em>Got it: +3</em>" : ""}</button>`).join(""));
-      const t = any() ? "Start the vote" : "No. Start the vote", b = $("jgb"); b.textContent = t; b.style.fontSize = fitTo(t, VW - 80, 33) + "px";
-    }
-  };
-}
 // ---------- the gamble ----------
 // Final round only, once you've sent your lie. You're on a stack of waffles, and it gets taller and wobblier the more you bet. You can
 // change it until voting opens. The TV only ever shows how many have gambled.
 const STAKE = { 1: ["Play safe", "#0B8F96", "1 point", "Lose nothing"], 2: ["Double", "#7A2FD6", "2 points", "Lose 2"], 3: ["Triple", "#E8261C", "3 points", "Lose 4"] };
 const betOpen = () => !!(room && room.allIn && !woOn(room) && !isTV && !isDasher() && writers().includes(myId) && (room.fakes || {})[myId] && !(room.close || {})[myId]
-  && (["writing", "judging"].includes(room.phase) || isReading()));
+  && (room.phase === "writing" || isReading()));
 function gambleOpen(quick) {
   const b = $("wrb"); if (!b || $("gm")) return; const m = betOf(myId), small = VH < 720, T = small ? 130 : 204, B = 256, H = VH - T - B, sw = Math.min(204, (H - 4) / 1.62), hw = sw * .95, x = VW * .39, q = "Gamble your lie?";
   b.insertAdjacentHTML("afterend", `<div id="gm" class="gm up in" style="inset:0;--g:${STAKE[m][1]}" data-m="0"><div id="gmf" style="inset:0"></div>
@@ -1924,7 +1898,7 @@ function voting(rl) {
   const O = Object.values(room.options || {}), n = O.length, c = room.card, plan = readPlan(O), reading = now() < (room.readEnds || 0) - 300, T = plan.at.map(x => x - CAPE), END = plan.total - CAPE, big = plan.big;
   const lies = n - 1, LIES = numWord(lies) + (lies === 1 ? " lie." : " lies."), dash = rl === "dasher", vs = voters(), fo = favOpen(room), shut = room.phase === "reveal";
   const role = rl === "tv" ? "tv" : dash ? (fo ? "fav" : "look") : (room.close || {})[myId] ? "close" : vs.includes(myId) ? "vote" : "wait", me = rl === "tv" ? null : myId;
-  const q = askLine(c, TV ? VW - 700 : VW - 90, TV ? 52 : 20), title = role === "fav" ? "Pick your favourite lie" : role === "close" ? "You basically got it" : role === "wait" ? "The jury's voting" : "Which one's real?";
+  const q = askLine(c, TV ? VW - 700 : VW - 90, TV ? 52 : 20), title = role === "fav" ? "Pick your favourite lie" : role === "close" ? "You got it word for word" : role === "wait" ? "The jury's voting" : "Which one's real?";
   const seated = [...vs, ...(fo ? [room.dasherId] : [])], v = room.votes || {}, voted = id => (id === room.dasherId && fo ? !!room.fav : !!v[id]);
   const seatW = TV ? Math.min(138, (VW - 690 - vs.length * 12) / seated.length) : Math.min(44, (VW - 44 - vs.length * 4) / seated.length);
   const seat = (id, on, ms = 0) => (TV ? (on ? cardNow(id, seatW, { ex: id === room.dasherId ? "laugh" : "smug" }) : card(id, seatW, ms, { cls: "sil" })) : on ? face(id, seatW, "pop in") : mini(id, seatW, ms, { cls: "sil" }).replace("cv-m pop", "cv-m wait pop"));
@@ -2058,7 +2032,7 @@ function reveal(rl) {
 // The message along the bottom of your phone, about you
 function aboutMe(s) {
   if (isTV) return ""; const n = s.got.length, v = (room.votes || {})[myId], first = pn(myId), wo = woOn(room);
-  if (s.real) return v === "real" ? (wo ? `You got it, ${first}.` : `You got it, ${first}. Two points`) : v ? (wo ? "You fell for it" : "You fell for nonsense. Nothing for you") : (room.close || {})[myId] ? "You basically got it. Three points" : isDasher() && !n && !Object.keys(room.close || {}).length ? "Nobody got it. Three points to you" : "";
+  if (s.real) return v === "real" ? (wo ? `You got it, ${first}.` : `You got it, ${first}. Two points`) : v ? (wo ? "You fell for it" : "You fell for nonsense. Nothing for you") : (room.close || {})[myId] ? "You got it word for word. Three points" : isDasher() && !n && !Object.keys(room.close || {}).length ? "Nobody got it. Three points to you" : "";
   if (s.o.id === myId) return n ? (n === 1 ? `You fooled ${pn(s.got[0])}. Lovely` : `You fooled ${n} people. Lovely`) : s.m > 1 ? `Nobody picked yours. You lose ${BET_LOSS[s.m]}` : "Nobody fell for yours";
   return v === s.o.id ? "You fell for that. Oh dear" : v ? "You didn't fall for it. Get you" : "";
 }
@@ -2159,9 +2133,9 @@ function gambled(id, m, n, G) {
     at(375, () => { const e = u.querySelector(".un-h"); e.innerHTML = hero(id, { ex: "shock", mask: false }); e.classList.add("gm-sq"); snd("womp"); shake(); });
   });
 }
-// Somebody's lie was basically the real answer
+// Somebody wrote the real answer, word for word
 function closeEnough(s) {
-  const { id, U, A } = s, t = tidy((room.fakes || {})[id] || "", room.card.c), hue = "#F08A00", again1 = U < 4000, me = id === myId && !isTV ? "You basically got it. Three points" : "", name = pn(id) + "!", ask = "Hang on. Someone got it!";
+  const { id, U, A } = s, t = tidy((room.fakes || {})[id] || "", room.card.c), hue = "#F08A00", again1 = U < 4000, me = id === myId && !isTV ? "You got it word for word. Three points" : "", name = pn(id) + "!", ask = "Hang on. Someone got it!";
   const bubble = TV ? `<div style="width:1000px;filter:drop-shadow(14px 14px 0 var(--ink))"><div style="background:var(--cream);color:var(--ink);clip-path:polygon(0 4%,100% 0,98.5% 100%,1% 96%);padding:44px 70px 52px;font-size:${wrapFit(t, 850, 260, 64)}px;line-height:1.08">${h(t)}</div></div>` : `<div style="filter:drop-shadow(6px 6px 0 var(--ink))"><div style="background:var(--cream);color:var(--ink);clip-path:polygon(0 4%,100% 0,98.5% 100%,1% 96%);padding:18px 22px 22px;font-size:${wrapFit(t, VW - 84, VH * .16, 26)}px;line-height:1.08">${h(t)}</div></div>`;
   return {
     sky: hue,
@@ -2169,14 +2143,14 @@ function closeEnough(s) {
         <div style="right:0;bottom:-20px;width:1080px;z-index:3"><div class="up" data-at="100"><div class="un"><div class="un-h">${hero(id, { ex: "laugh", cls: "breathe" })}</div><div class="un-c">${cloak()}</div></div></div></div>
         <div class="slam" data-at="400" data-snd="slam" style="left:84px;top:112px;z-index:4" id="cl1"><h1 class="big ex" style="font-size:${fitTo(ask, 1240, 150)}px;transform:rotate(-3deg);transform-origin:0 50%">${ask}</h1></div>
         <div class="slam" data-at="${A + 80}" data-shake="${A + 230}" style="left:84px;top:120px;z-index:5"><h1 class="big ex" style="font-size:${fitTo(name, 1000, 330)}px;transform:rotate(-4deg);transform-origin:0 50%">${h(name)}</h1></div>
-        <div class="left" data-at="${A + 500}" style="left:90px;top:56px;z-index:5"><p class="pl g" style="font-size:54px">Basically right</p></div>
+        <div class="left" data-at="${A + 500}" style="left:90px;top:56px;z-index:5"><p class="pl g" style="font-size:54px">Word for word</p></div>
         <div class="tip" data-at="1300" data-snd="pop" style="left:84px;bottom:110px;z-index:6">${bubble}</div>
         <div class="pop" data-at="${A + 1500}" data-snd="points" style="left:900px;top:470px;z-index:7">${gold("width:240px;position:relative", `<div><span class="big ex" style="font-size:128px">+3</span></div>`)}</div></div>`
       : `<div class="sc a3">${sway(waffle("#FFA21F", "#F89510", "left:-30px;top:150px;width:450px"))}
         <div style="left:50%;translate:-50% 0;bottom:180px;width:${px(Math.min(440, (VH - 375) * .96))};z-index:3"><div class="up" data-at="100"><div class="un"><div class="un-h">${hero(id, { ex: "laugh", cls: "breathe" })}</div><div class="un-c">${cloak()}</div></div></div></div>
         <div class="slam" data-at="400" data-snd="slam" style="left:16px;top:44px;z-index:4" id="cl1"><h1 class="big ex" style="font-size:${fitTo("Hang on. Someone", VW - 50, 60)}px;transform:rotate(-3deg);transform-origin:0 50%">Hang on.<br>Someone got it!</h1></div>
         <div class="slam" data-at="${A + 80}" data-shake="${A + 230}" style="left:18px;top:62px;z-index:5"><h1 class="big ex" style="font-size:${fitTo(name, VW - 68, 120)}px;transform:rotate(-4deg)">${h(name)}</h1></div>
-        <div class="left" data-at="${A + 500}" style="left:16px;top:22px;z-index:5"><p class="pl g" style="font-size:24px">Basically right</p></div>
+        <div class="left" data-at="${A + 500}" style="left:16px;top:22px;z-index:5"><p class="pl g" style="font-size:24px">Word for word</p></div>
         <div class="band" style="left:0;right:0;bottom:0;height:226px;clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);z-index:5"></div>
         <div class="tip" data-at="1300" data-snd="pop" style="left:14px;right:16px;bottom:64px;z-index:6">${bubble}</div>
         <div class="pop" data-at="${A + 1500}" data-snd="points" style="right:14px;top:168px;z-index:7">${gold("width:98px;position:relative", `<div><span class="big ex" style="font-size:52px">+3</span></div>`)}</div>
@@ -2380,7 +2354,7 @@ const SHEETS = {
   },
   invite() { return room ? `<h2>Join ${code}</h2><div style="width:min(100%,${px(Math.min(VW - 36, VH - 330))});margin:0 auto">${qr(joinUrl())}</div><p style="text-align:center">Point a phone's camera at this, or go to ${h(SITE.replace(/^https?:\/\//, ""))} and type in ${code}.</p><button class="btn" data-act="share">Send the link</button>` : ""; },
   how: () => `<h2>How to play</h2><ul><li><b>One Dasher a round.</b> Everyone votes on a category, then the Dasher picks a card. Only they see the real answer.</li><li><b>Everyone else lies.</b> Write a fake answer that sounds real.</li><li><b>Then you vote.</b> All the lies and the real answer get read out. Which one's true?</li>
-    <li><b>+2</b> for finding the real one. <b>+1</b> for everyone who falls for your lie. <b>+1</b> if yours is the Dasher's favourite. <b>+3</b> if yours was basically right. <b>+3</b> to the Dasher if nobody finds it.</li><li><b>Final round:</b> gamble your lie. Double points, or lose 2 if nobody picks it. Triple, or lose 4.</li><li><b>A tie for first?</b> Waffle-off.</li></ul>`,
+    <li><b>+2</b> for finding the real one. <b>+1</b> for everyone who falls for your lie. <b>+1</b> if yours is the Dasher's favourite. <b>+3</b> if you write the real one, word for word. <b>+3</b> to the Dasher if nobody finds it.</li><li><b>Final round:</b> gamble your lie. Double points, or lose 2 if nobody picks it. Triple, or lose 4.</li><li><b>A tie for first?</b> Waffle-off.</li></ul>`,
   settings() {
     if (!room || !isHost() || room.phase !== "lobby") return ""; const s = setOf(room), cur = { ...s, write: pickOpt("write", s.write), vote: pickOpt("vote", s.vote) }, onOff = [[true, "On"], [false, "Off"]];
     const seg = (k, o) => `<div class="lb-seg ${o.length === 2 ? "two" : ""}">${o.map(([v, l]) => `<button data-act="set" data-arg="${k}:${+v}" class="${cur[k] === v ? "on" : ""}">${l}</button>`).join("")}</div>`;
@@ -2390,10 +2364,10 @@ const SHEETS = {
   lies() { // who wrote what, and who fell for it
     if (!room || room.phase !== "reveal" || !room.card) return ""; const O = Object.values(room.options || {}), f = l => (l.length ? andList(l.map(nm)) : "nobody");
     const one = (t, s, yes) => `<div class="wr-r ${yes ? "yes" : ""}" style="box-shadow:none"><span style="font-size:16px">${h(t)}<small style="opacity:1">${s}</small></span></div>`;
-    return `<h2>${h(room.card.p)}</h2>${O.filter(o => o.id === "real").map(o => one(o.t, `The real one. Found by ${f(votersFor(room, "real"))}`, true)).join("")}${Object.keys(room.close || {}).filter(P1).map(id => one(tidy((room.fakes || {})[id] || "", room.card.c), `${nm(id)} basically got it`, true)).join("")}${O.filter(o => o.id !== "real" && P1(o.id)).sort((a, b) => votersFor(room, b.id).length - votersFor(room, a.id).length).map(o => one(o.t, `${nm(o.id)} made it up. Fooled ${f(votersFor(room, o.id))}`)).join("")}`;
+    return `<h2>${h(room.card.p)}</h2>${O.filter(o => o.id === "real").map(o => one(o.t, `The real one. Found by ${f(votersFor(room, "real"))}`, true)).join("")}${Object.keys(room.close || {}).filter(P1).map(id => one(tidy((room.fakes || {})[id] || "", room.card.c), `${nm(id)} got it word for word`, true)).join("")}${O.filter(o => o.id !== "real" && P1(o.id)).sort((a, b) => votersFor(room, b.id).length - votersFor(room, a.id).length).map(o => one(o.t, `${nm(o.id)} made it up. Fooled ${f(votersFor(room, o.id))}`)).join("")}`;
   },
   scores: () => (room ? `<h2>All the scores</h2>${finalGroups().flatMap(g => g.ids.map(id => `<div class="wr-r" style="box-shadow:none${id === myId ? ";background:var(--gold)" : ""}"><b class="big" style="width:28px;font-size:22px;text-align:center;flex:none">${g.place}</b>${face(id, 40)}<span style="font-size:20px">${nm(id)}</span><b class="big" style="font-size:26px;padding-right:8px">${g.score}</b></div>`)).join("")}` : ""),
-  ask: () => (ASK ? `<h2>${h(ASK.title)}</h2>${ASK.text ? `<p style="margin-bottom:6px">${h(ASK.text)}</p>` : ""}${ASK.extra || ""}<button class="btn" data-act="yes" style="font-size:${fitTo(ASK.yes, VW - 90, 30)}px">${h(ASK.yes)}</button><button class="btn s" data-act="no" style="width:100%;background:#ffffff1f;font-size:${fitTo(ASK.no || "Never mind", VW - 110, 25)}px">${h(ASK.no || "Never mind")}</button>` : "")
+  ask: () => (ASK ? `<h2>${h(ASK.title)}</h2>${ASK.text ? `<p style="margin-bottom:6px">${h(ASK.text)}</p>` : ""}<button class="btn" data-act="yes" style="font-size:${fitTo(ASK.yes, VW - 90, 30)}px">${h(ASK.yes)}</button><button class="btn s" data-act="no" style="width:100%;background:#ffffff1f;font-size:${fitTo(ASK.no || "Never mind", VW - 110, 25)}px">${h(ASK.no || "Never mind")}</button>` : "")
 };
 function shareLink() {
   const url = joinUrl();
@@ -2566,7 +2540,7 @@ function musicWant() { // { song, bar, next: when that changes }
   if (!musicOk()) return { song: null }; const ph = room.phase;
   if (ph === "reveal" || ph === "end") { const t0 = ph === "end" ? room.endAt : room.revealAt, t = now() - t0, L = cues(); let i = 0; L.forEach((c, j) => { if (t >= c[0] - 5) i = j; }); return { song: L[i][1], bar: L[i][2], next: L[i + 1] && t0 + L[i + 1][0] }; }
   if (ph === "picking" && room.introEnds && now() < room.introEnds - FINAL_MS + 3300) return { song: null, next: room.introEnds - FINAL_MS + 3300 }; // "Final round!" gets a moment to itself
-  return { song: { lobby: "lobby", picking: "vote", choosing: "vote", writing: "writing", judging: "writing", voting: "voting" }[ph] || null };
+  return { song: { lobby: "lobby", picking: "vote", choosing: "vote", writing: "writing", voting: "voting" }[ph] || null };
 }
 let muT = 0;
 function musicTick() {
@@ -2719,7 +2693,7 @@ function screenFor() {
     case "lobby": return !isTV && heroOpen ? heroes() : lobby();
     case "picking": return room.introEnds && now() + CAPE < room.introEnds ? finalRound() : picking();
     case "choosing": return rl === "dasher" ? choosing() : picking();
-    case "writing": case "judging": return writing(rl);
+    case "writing": return writing(rl);
     case "voting": return voting(rl);
     case "reveal": return reveal(rl);
     case "end": return ended(rl);
@@ -2751,7 +2725,7 @@ function redraw() { fit(); if (!code) draw(home(), true); else if (room) draw(sc
 function backdrop() { const b = $("bg"); if (!document.documentElement.classList.contains("side")) { if (b.__c) { b.innerHTML = ""; b.__c = null; } return; } if (b.__c === SKY) return; b.__c = SKY; const m = p => mixc(SKY, p, INK); b.style.background = m(88); b.innerHTML = waffle(m(96), m(92), "") + city([m(74), m(58), INK, "#FFC01E"], 1920, 620, 31, 1.1, [.12, .88]); }
 
 // ---------- timers ----------
-function deadline() { const p = room && room.phase; return p === "picking" ? (room.pick ? 0 : room.pickEnds) || 0 : p === "choosing" ? room.chooseEnds || 0 : p === "writing" ? room.writeEnds || 0 : p === "judging" ? room.judgeEnds || 0 : p === "voting" ? (isReading() ? 0 : room.voteEnds) || 0 : 0; }
+function deadline() { const p = room && room.phase; return p === "picking" ? (room.pick ? 0 : room.pickEnds) || 0 : p === "choosing" ? room.chooseEnds || 0 : p === "writing" ? room.writeEnds || 0 : p === "voting" ? (isReading() ? 0 : room.voteEnds) || 0 : 0; }
 let lastSec = null, clkTag = "", clkAll = 1;
 // Is this screen one that still has something to do? (Everyone else gets left in peace)
 function needs() {
@@ -2763,7 +2737,7 @@ function needs() {
 function clockNow() {
   const end = room && code ? deadline() : 0; if (!end) return;
   const left = Math.max(0, (end - now()) / 1000), p = room.phase, tag = `${p}|${room.round}`;
-  if (clkTag !== `${tag}|${end}`) { const again1 = clkTag.startsWith(tag + "|"); clkTag = `${tag}|${end}`; clkAll = again1 ? Math.max(5, left) : { picking: 30, choosing: 20, writing: (woOn(room) ? WO_WRITE_MS : writeMs(room)) / 1000, voting: voteMs(room) / 1000, judging: judgeMs(Object.keys(room.fakes || {}).length) / 1000 }[p]; }
+  if (clkTag !== `${tag}|${end}`) { const again1 = clkTag.startsWith(tag + "|"); clkTag = `${tag}|${end}`; clkAll = again1 ? Math.max(5, left) : { picking: 30, choosing: 20, writing: (woOn(room) ? WO_WRITE_MS : writeMs(room)) / 1000, voting: voteMs(room) / 1000 }[p]; }
   document.documentElement.style.setProperty("--t", Math.min(1, left / clkAll).toFixed(3));
   const s = Math.min(Math.round(clkAll), Math.ceil(left)); if (s === lastSec) return; const first = lastSec === null; lastSec = s;
   const low = s <= (p === "writing" ? 30 : p === "voting" ? 15 : 8);
@@ -2791,17 +2765,15 @@ function tick() { // four times a second: moving the game on. Every screen tries
   const left = end - now(), tag = `${p}|${rd}|${room.card ? room.card.i : "-"}|${end}`; if (left > 0) return;
   if (p === "picking" && left <= -1000) attempt(`tpick|${tag}`, pickTimeUp);
   if (p === "choosing" && left <= -800) attempt(`tchoose|${tag}`, () => takeCard(-1));
-  if (p === "judging") { if (isDasher() && !isTV) attempt(`tj|${tag}`, () => startVote(marked())); else if (left <= -3000) attempt(`tj|${tag}`, () => startVote()); }
   if (p === "writing") {
     if (!isTV && writers().includes(myId) && !busy && autoTag !== tag) { // time's up: send whatever they've typed
       const e = $("fake"), t = e ? e.value.trim() : ""; if (t && (!(room.fakes || {})[myId] || editing)) { autoTag = tag; run(submitFake); }
     }
-    if (left <= -2000) attempt(`tjudge|${tag}`, writingTimeUp); // two seconds later, so last-second answers land
+    if (left <= -2000) attempt(`tvote|${tag}`, writingTimeUp); // two seconds later, so last-second answers land
   }
   if (p === "voting" && left <= -1500) attempt(`treveal|${tag}`, goReveal);
 }
 setInterval(tick, 250);
-const marked = () => Object.keys(closeLocal).filter(id => closeLocal[id]);
 
 // ---------- taps ----------
 const save = (path, v) => set(R(path), v).catch(e => toast(e.message || "That didn't save. Try again"));
@@ -2822,9 +2794,6 @@ const ACTS = {
   submit: () => { const e = $("fake"); if (!e || !/[\p{L}\p{N}]/u.test(e.value)) { wobble($("wrb")); if (e) e.focus(); return; } SFX.send(); run(submitFake); },
   edit: () => { if (room.phase !== "writing") return; editing = true; save(`editing/${myId}`, true); render(); },
   bet: m => { if (betOpen()) save(`bets/${myId}`, Number(m) > 1 ? Number(m) : null); },
-  close: id => { if (closeLocal[id]) { closeLocal[id] = false; render(); return; }
-    ask({ title: "Same thing, really?", text: "Only if it means the same as the real answer. This isn't where you pick your favourite: that's next.", extra: `<div class="wr-r yes" style="box-shadow:none"><span>${h(tidy(room.card.a, room.card.c))}<small style="opacity:1">The real answer</small></span></div><div class="wr-r" style="box-shadow:none;margin:9px 0 6px"><span>${h(tidy((room.fakes || {})[id], room.card.c))}<small>${nm(id)}</small></span></div>`, yes: "Yes, same thing", no: "No, it's a lie", act: () => { closeLocal[id] = true; render(); } }); },
-  startvote: () => run(() => startVote(marked())),
   vote: id => { if (room.phase === "voting" && !isReading()) save(`votes/${myId}`, id); else if (room.phase === "voting") toast("Hang on. They're still being read out"); },
   fav: id => { if (room.phase === "voting" && !isReading() && isDasher()) save("fav", id); else if (room.phase === "voting") toast("Hang on. They're still being read out"); },
   own: (a, b) => { wobble(b); toast("You can't vote for your own"); }, next: () => run(nextRound), lies: () => openSheet("lies"), scores: () => openSheet("scores"),
@@ -2840,7 +2809,7 @@ const ACTS = {
   endgame: () => ask({ title: "End the game?", text: "Straight to the final scores.", yes: "End it", act: () => run(() => txRoom(r => !["lobby", "end"].includes(r.phase), r => goEnd(r, woOn(r)))) }),
   leave: () => (isTV || (room && room.phase === "lobby") ? leaveRoom() : ask({ title: "Leave the game?", text: "You can come back in with the code, but you'll start from nothing.", yes: "Leave", no: "Stay", act: leaveRoom }))
 };
-const TAPS = { vote: "pick", pickcard: "pick", fav: "pick", bet: "pick", catvote: "pick", sethero: "pick", set: "pick", start: "press", again: "press", startvote: "press", next: "press", create: "press", join: "press", herook: "press" };
+const TAPS = { vote: "pick", pickcard: "pick", fav: "pick", bet: "pick", catvote: "pick", sethero: "pick", set: "pick", start: "press", again: "press", next: "press", create: "press", join: "press", herook: "press" };
 document.addEventListener("click", e => {
   const b = e.target.closest && e.target.closest("[data-act]"); if (!b || b.disabled || !ACTS[b.dataset.act]) return; const a = b.dataset.act;
   if (!isTV && !["submit", "mute", "own", "sethero"].includes(a)) { audio(); SFX[TAPS[a] || "tap"](); }
