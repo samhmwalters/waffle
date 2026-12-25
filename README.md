@@ -40,7 +40,7 @@ Then open http://localhost:4173.
 
 | | |
 |---|---|
-| `index.html` | The game, including all 308 cards |
+| `index.html` | The game, including all 368 cards |
 | `preview/` | The pretend room, and the script that publishes to Netlify |
 | `preview/looks/` | Early designs, before the superhero look won |
 | `preview/sound/make/` | The Python that makes the music and effects |
