@@ -226,6 +226,7 @@ function botVotes(r, l, realOdds) {
 }
 function bots() {
   const r = room(); if (!r || !r.players) return;
+  if (["lobby", "end"].includes(r.phase)) { Object.keys(plan).forEach(x => delete plan[x]); return; } // so they play the next game too
   const t = now(), rd = r.round, order = Object.values(r.order || {}).filter(id => r.players[id]), slow = id => (id === "grant" ? 12000 : 0);
   const canVote = r.phase === "voting" && r.options && (!r.readEnds || t >= r.readEnds);
   if (r.wo && r.wo.live) {

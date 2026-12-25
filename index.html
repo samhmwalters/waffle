@@ -843,6 +843,8 @@ function enterRoom(c, tv) {
     room = snap.val();
     if (!room) { leaveLocal("That room has closed."); return; }
     if (!isTV && !(room.players && room.players[myId])) { leaveLocal("You're not in that room any more."); return; }
+    // A new game or a new room counts its rounds from 0 again, so forget what was tried last time or it won't be tried again
+    if (!prev || room.round < prev.round || (["lobby", "end"].includes(prev.phase) && room.phase === "picking")) tried.clear();
     news(prev, room); render(); duties();
   }, err => toast("Connection problem: " + err.message));
 }
