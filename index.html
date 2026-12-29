@@ -71,11 +71,15 @@ button,input,textarea{font:inherit;color:inherit;border:0;border-radius:0}button
 .un.out .un-h{clip-path:none;animation:un-hop .5s cubic-bezier(.3,0,.3,1);transform-origin:50% 100%}@keyframes un-hop{0%{transform:scale(.95,1.07)}45%{transform:scale(1.04,.95)}75%{transform:scale(.99,1.02)}}
 .off .mask{animation:off .9s cubic-bezier(.3,0,.7,.6) forwards}
 @keyframes off{0%{transform:none}14%{transform:translate(-8px,6px) rotate(-6deg)}40%{transform:translate(90px,-170px) rotate(70deg)}100%{transform:translate(330px,520px) rotate(320deg);visibility:hidden}}
-/* the paper with the verdict: spins in, lands, spins off */
-.paper{left:50%;top:50%;background:var(--cream);color:var(--ink);z-index:20;box-shadow:0 0 0 1px #0003,0 14px 0 #17101c55;display:flex;flex-direction:column;will-change:transform}
-.tv .paper{width:calc(var(--W) + 190px);height:calc(var(--H) + 180px);margin:calc(var(--H)*-.5 - 90px) 0 0 calc(var(--W)*-.5 - 95px)}.phone .paper{width:calc(var(--W)*1.16);height:calc(var(--H)*1.07);margin:calc(var(--H)*-.535) 0 0 calc(var(--W)*-.58)}
-.paper.in{animation:paper var(--pt) linear both}
-@keyframes paper{0%{transform:scale(0) rotate(-900deg);animation-timing-function:cubic-bezier(.22,.55,.36,1)}27%{transform:scale(1.08) rotate(-3deg);animation-timing-function:cubic-bezier(.5,0,.5,1)}32%{transform:scale(1) rotate(-3deg);animation-timing-function:linear}75%{transform:scale(1.02) rotate(-2.2deg);animation-timing-function:cubic-bezier(.55,0,.8,.45)}100%{transform:scale(0) rotate(720deg);visibility:hidden}}
+/* The Daily Waffle (pp-): the front page with the verdict. It spins in, lands, and stays up while whoever's in the photo is unmasked.
+   pp-s = the page itself, the size of the stage. Then the masthead, the photo (f), the caption (c) and what they said (q) */
+.pp{left:-12%;right:-12%;top:-9%;bottom:-9%;background:var(--cream);color:var(--ink);z-index:20;--r:-2deg;transform:rotate(var(--r))}.tv .pp{--r:-1.5deg}
+.pp.in{animation:pp 1.18s linear both}@keyframes pp{0%{transform:scale(0) rotate(-900deg);animation-timing-function:cubic-bezier(.22,.55,.36,1)}85%{transform:scale(1.08) rotate(var(--r));animation-timing-function:cubic-bezier(.5,0,.5,1)}100%{transform:scale(1) rotate(var(--r))}}
+.pp-s{position:absolute;left:50%;top:50%;width:var(--W);height:var(--H);margin:calc(var(--H)*-.5) 0 0 calc(var(--W)*-.5)}.pp-s>*{position:absolute}
+.pp-m{left:-20%;right:-20%;top:-20%;background:var(--ink);color:var(--cream);text-align:center;display:grid;align-content:end}
+.pp-f{overflow:hidden;background:var(--h)}.pp-f>*{position:absolute}
+.pp-c{background:var(--ink);color:var(--cream);transform:rotate(-2.5deg)}.pp-c>*{position:absolute}
+.pp-q{line-height:1.08;text-wrap:balance}
 .bars{display:grid;align-content:start}.bars i{display:block;background:var(--ink);opacity:.16}
 /* between pages: a cape sweeps past */
 #wipe{position:fixed;inset:0;z-index:50;pointer-events:none;overflow:hidden}
@@ -210,6 +214,8 @@ button,input,textarea{font:inherit;color:inherit;border:0;border-radius:0}button
 /* the corner tab and its sheets (sh-): sound, invite, how to play, the host's controls, settings, and "are you sure?" */
 .sh-t{position:absolute;right:0;top:0;width:46px;height:46px;background:var(--ink);clip-path:polygon(0 0,100% 0,100% 100%);z-index:1}.sh-t i{position:absolute;right:7px;width:15px;height:3px;background:var(--gold)}.sh-t i:nth-child(1){top:8px}.sh-t i:nth-child(2){top:14px;width:11px}.sh-t i:nth-child(3){top:20px;width:6px}
 .sh-k{position:absolute;right:44px;top:6px;z-index:1;font-size:15px;padding:.2em 1em .25em .9em}
+/* the speed button (sp-). Gold once it's sped up, or gold on black (sp-d) when the page is gold */
+.sp-b{position:absolute;right:44px;top:6px;z-index:1;font-size:15px;padding:.2em .85em .25em .75em}.sh-k~.sp-b{right:106px}.sp-d{color:var(--gold)}
 .sh{position:absolute;inset:0;z-index:10;display:flex;align-items:flex-end}.sh>i{position:absolute;inset:0;background:#17101cb8}
 .sh-b{position:relative;width:100%;max-height:92%;overflow-y:auto;background:var(--ink);clip-path:polygon(0 22px,100% 0,100% 100%,0 100%);padding:38px 18px calc(16px + env(safe-area-inset-bottom));display:grid;gap:9px;scrollbar-width:none;animation:up .4s cubic-bezier(.2,.8,.3,1)}
 .sh-b h2{font:400 34px/1 Shrikhand;padding-right:46px;margin-bottom:5px}.sh-b h3{font-size:15px;color:var(--gold);margin:5px 0 -3px}.sh-b>p,.sh-b li{font-size:17px;line-height:1.16}.sh-b ul{list-style:none;padding:0;display:grid;gap:9px}.sh-b li b{color:var(--gold)}
@@ -236,7 +242,7 @@ button,input,textarea{font:inherit;color:inherit;border:0;border-radius:0}button
 .hm-r{display:grid;grid-template-columns:1fr auto;gap:8px}.hm-l{display:flex;justify-content:space-between}
 .tv .hm-f{left:96px;right:auto;bottom:auto;top:590px;width:760px;background:none;clip-path:none;padding:0;gap:16px;z-index:9}.tv .hm-f .f{font-size:44px;padding:16px 40px 18px}.tv .hm-f .btn{font-size:58px;padding:20px 30px 24px}.tv .hm-f .btn.s{font-size:44px;background:var(--ink);padding:16px 50px 20px}.tv .hm-f .txt{font-size:32px}
 #code{text-transform:uppercase}#code::placeholder{text-transform:none}
-@media (prefers-reduced-motion:reduce){#wipe{display:none}#app *,#app{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01s!important}#app .paper.in{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#wipe{display:none}#app *,#app{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01s!important}#app .pp.in{animation:none!important}}
 /* "Watch a round" (dm-): the demo that plays itself */
 .dm-on>*:not(#dm){display:none!important}
 #dm{position:fixed;inset:0;display:flex;flex-direction:column;background:#7A2FD6;overflow:hidden}
@@ -738,14 +744,15 @@ let clockOffset = 0;
 if (db) onValue(ref(db, ".info/serverTimeOffset"), s => { clockOffset = s.val() || 0; });
 const now = () => Date.now() + clockOffset;
 // Writing and voting times come from the host's settings: writeMs(room), voteMs(room)
-// Before the vote, the answers get read out on every screen together (same clock), each for as long as it takes to read.
-// Up to 6 answers come one at a time: 1.7 seconds to arrive, plus a third of a second a word (long words count for more).
-// 7 or more build up into the voting list, and because they stay up there, it moves on about twice as fast.
+// Before the vote, the answers get read out on every screen together (same clock), each for as long as it takes to read out loud and
+// have a laugh: 1.2 seconds to arrive, 0.4 a word (long words count for more), then 2 to enjoy it. It's the same with 2 players or 12.
+// Up to 6 answers come one at a time. 7 or more build up into the voting list (big).
 const CAPE = 720; // the page changes this long after a cape starts across the screen
 const words = t => String(t || "").trim().split(/\s+/).length;
+const sayMs = (t, word) => Math.max(word * words(t), word / 6 * String(t || "").length); // how long it takes to read at this many ms a word
 function readPlan(opts) {
-  const big = opts.length > 6, at = []; let t = CAPE + (big ? 2700 : 3000);
-  opts.forEach(o => { const l = String(o.t || "").length, w = words(o.t); at.push(t); t += big ? Math.max(1800, 800 + Math.max(200 * w, 34 * l)) : Math.max(3600, 1700 + Math.max(330 * w, 55 * l)); });
+  const big = opts.length > 6, at = []; let t = CAPE + 3000;
+  opts.forEach(o => { at.push(t); t += Math.max(5200, 3200 + sayMs(o.t, 400)); });
   return { at, total: Math.round(t + (big ? 1000 : 0)), big };
 }
 const isReading = () => !!(room && room.phase === "voting" && room.readEnds && now() < room.readEnds);
@@ -801,7 +808,7 @@ let myName = LS.get("waffle_name") || "";
 
 let code = null, room = null, isTV = false, unsub = null;
 let draft = "", draftFor = null, editing = false, busy = false;
-const CLEAR = { card: null, fakes: null, close: null, options: null, votes: null, deltas: null, writeEnds: null, voteEnds: null, editing: null, revealAt: null, pickEnds: null, endAt: null, readAt: null, readEnds: null, pick: null, catVotes: null, wo: null, choices: null, chooseEnds: null, fav: null, bets: null, allIn: null, introEnds: null };
+const CLEAR = { card: null, fakes: null, close: null, options: null, votes: null, deltas: null, writeEnds: null, voteEnds: null, editing: null, revealAt: null, pickEnds: null, endAt: null, readAt: null, readEnds: null, pick: null, catVotes: null, wo: null, choices: null, chooseEnds: null, fav: null, bets: null, allIn: null, introEnds: null, rvSeed: null };
 const PICK_MS = 31 * 1000; // 30 seconds (and one for the page to arrive) to vote for the category. If the Dasher hasn't voted by then, their turn is skipped
 const WO_WRITE_MS = 2 * 60 * 1000; // writing time in a Waffle-off
 const CHOOSE_MS = 20 * 1000; // the Dasher's time to pick one of 3 cards (then one gets picked for them)
@@ -814,6 +821,21 @@ const setOf = r => ({ ...SETDEF, ...((r && r.settings) || {}) });
 const pickOpt = (k, v) => (SETOPT[k].some(o => o[0] === +v) ? +v : SETDEF[k]);
 const writeMs = r => pickOpt("write", setOf(r).write) * 1000;
 const voteMs = r => pickOpt("vote", setOf(r).vote) * 1000;
+// The speed button: the host or the Dasher can play the answers and the reveal at 1.5x or 2x, on every screen at once. room.speed isn't in
+// CLEAR, so it stays how they left it. Plans are always written at normal speed, and these turn a moment in a plan into a time on the clock
+// (and back). The first bit of each (the cape, "The votes are in") always runs at normal speed.
+const SPEEDS = [1, 1.5, 2], paceOf = r => (SPEEDS.includes(r && r.speed) ? r.speed : 1);
+const RV0 = 1700 + CAPE; // when the first answer comes up in the reveal
+const rvAt = p => room.revealAt + RV0 + (p - RV0) / paceOf(room), rvPos = t => RV0 + (t - room.revealAt - RV0) * paceOf(room);
+const readMs = (r, total) => CAPE + (total - CAPE) / paceOf(r);
+async function setSpeed(x) { // keep our place, and carry on from there at the new speed
+  const rd = room.round, ph = room.phase;
+  await txRoom(r => r.phase === ph && r.round === rd, r => {
+    const t = now(), was = paceOf(r), shift = (from, lead) => t - lead - (t - from - lead) * was / x; r.speed = x === 1 ? null : x;
+    if (ph === "voting" && t < (r.readEnds || 0)) { r.readAt = shift(r.readAt, CAPE); r.readEnds = r.readAt + readMs(r, readPlan(Object.values(r.options || {})).total); r.voteEnds = r.readEnds + voteMs(r); }
+    if (ph === "reveal") { r.rvSeed = r.rvSeed || r.revealAt; r.revealAt = shift(r.revealAt, RV0); } // the order comes from rvSeed, so it stays the same
+  });
+}
 
 // ---------- helpers ----------
 const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -1205,7 +1227,7 @@ function toVote(r) {
   if (opts.length === 1) scoreRound(r); // everyone wrote the real answer: nothing to vote on
 }
 function openVote(r, opts, close) {
-  const options = shuffle(opts).map((o, i) => ({ ...o, n: i + 1 })), readAt = now(), readEnds = readAt + readPlan(options).total;
+  const options = shuffle(opts).map((o, i) => ({ ...o, n: i + 1 })), readAt = now(), readEnds = readAt + readMs(r, readPlan(options).total);
   Object.assign(r, { phase: "voting", close, options, votes: null, editing: null, readAt, readEnds, voteEnds: readEnds + voteMs(r) });
 }
 async function goReveal() {
@@ -1295,11 +1317,11 @@ function fit() {
 // already gone (you joined late, or your phone was locked), it happens straight away with no sound, and its animation is moved
 // on to where it should be by now. In the HTML: data-at="900" shows something 900ms in, data-snd plays a sound with it,
 // data-shake="900" shakes the screen.
-const TL = { on: false, base: 0, q: [], n: 0, gen: 0, seen: new WeakSet() };
+const TL = { on: false, base: 0, q: [], n: 0, gen: 0, x: 1, seen: new WeakSet() }; // x = the speed this page plays at
 let quiet = false;
 const clk = () => (TL.on ? TL.base : now());
 function at(ms, fn) {
-  const t = clk() + ms, gen = TL.gen;
+  const t = clk() + ms / TL.x, gen = TL.gen;
   if (TL.on && t < now() - 60) { TL.q.push([t, TL.n++, fn, gen]); return; }
   setTimeout(() => { if (gen === TL.gen) from(t, fn); }, Math.max(0, t - now()));
 }
@@ -1307,16 +1329,16 @@ function from(t, fn) { // run fn as if it's t on the shared clock, then catch up
   const was = [TL.on, TL.base, quiet], late = t < now() - 400;
   TL.on = true; TL.base = t; if (late) quiet = true;
   try { fn(); } catch (e) { console.error(e); }
-  if (late) catchUp(t);
+  if (late || TL.x !== 1) catchUp(t, late);
   if (!was[0]) while (TL.q.length) {
     TL.q.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const [t2, , f2, gen] = TL.q.shift(); if (gen !== TL.gen) continue;
     TL.base = t2; quiet = t2 < now() - 400; try { f2(); } catch (e) { console.error(e); } catchUp(t2);
   }
   [TL.on, TL.base, quiet] = was;
 }
-function catchUp(t) { // move every animation that's just begun on to where it should be
+function catchUp(t, late = true) { // move every animation that's just begun on to where it should be (and at 1.5x or 2x, play it faster)
   if (!document.getAnimations) return;
-  document.getAnimations().forEach(a => { if (TL.seen.has(a)) return; TL.seen.add(a); try { a.currentTime = Math.max(0, now() - t); } catch (e) {} });
+  document.getAnimations().forEach(a => { if (TL.seen.has(a)) return; TL.seen.add(a); try { if (TL.x !== 1 && app.contains(a.effect.target) && a.effect.getTiming().iterations !== Infinity) a.playbackRate = TL.x; if (late) a.currentTime = Math.max(0, now() - t) * TL.x; } catch (e) {} });
 }
 const show = e => { e.classList.add("in"); if (e.dataset.snd) snd(e.dataset.snd); };
 function wake(el) { // start the timers for everything inside el
@@ -2002,7 +2024,7 @@ function voting(rl) {
   const O = Object.values(room.options || {}), n = O.length, c = room.card, plan = readPlan(O), reading = now() < (room.readEnds || 0) - 300, T = plan.at.map(x => x - CAPE), END = plan.total - CAPE, big = plan.big;
   const lies = n - 1, LIES = numWord(lies) + (lies === 1 ? " lie." : " lies."), dash = rl === "dasher", vs = voters(), fo = favOpen(room), shut = room.phase === "reveal";
   const role = rl === "tv" ? "tv" : dash ? (fo ? "fav" : "look") : (room.close || {})[myId] ? "close" : vs.includes(myId) ? "vote" : "wait", me = rl === "tv" ? null : myId;
-  const q = askLine(c, TV ? VW - 700 : VW - 90, TV ? 52 : 20), title = role === "fav" ? "Pick your favourite lie" : role === "close" ? "You got it word for word" : role === "wait" ? "The jury's voting" : "Which one's real?";
+  const q = askLine(c, TV ? VW - 700 : VW - 90 - paceW(), TV ? 52 : 20), title = role === "fav" ? "Pick your favourite lie" : role === "close" ? "You got it word for word" : role === "wait" ? "The jury's voting" : "Which one's real?";
   const seated = [...vs, ...(fo ? [room.dasherId] : [])], v = room.votes || {}, voted = id => (id === room.dasherId && fo ? !!room.fav : !!v[id]);
   const seatW = TV ? Math.min(138, (VW - 690 - vs.length * 12) / seated.length) : Math.min(44, (VW - 44 - vs.length * 4) / seated.length);
   const seat = (id, on, ms = 0) => (TV ? (on ? cardNow(id, seatW, { ex: id === room.dasherId ? "laugh" : "smug" }) : card(id, seatW, ms, { cls: "sil" })) : on ? face(id, seatW, "pop in") : mini(id, seatW, ms, { cls: "sil" }).replace("cv-m pop", "cv-m wait pop"));
@@ -2051,7 +2073,7 @@ function voting(rl) {
     if (!quiet) SH.go(); PG.sync();
   };
   return {
-    page: `vote${room.round}`, key: `vote${room.round}`, sky: "#FFC01E", base: () => (reading ? room.readAt + CAPE : now()),
+    page: `vote${room.round}`, key: `vote${room.round}|${room.readAt || ""}`, sky: "#FFC01E", x: reading ? paceOf(room) : 1, base: () => (reading ? room.readAt + CAPE : now()),
     html: () => (reading ? parade() : lineup(false)),
     mount() {
       const S = PG.S; if (!reading) { S.open = true; return; }
@@ -2085,10 +2107,11 @@ const first1 = S => { const a = !S.drawn; S.drawn = true; return a; };
 //  THE REVEAL
 //  Every screen works out the same plan from the room (revealPlan) and plays it off the shared clock, so all the phones and the TV
 //  show the same moment together. Skipping just moves revealAt (or endAt) into the past.
-//  One answer: who said that? Who believes it. "Real… or waffle?" The paper with the verdict. Then whoever wrote it, or got it right, is
-//  unmasked. Once the real one's been found the rest are obviously waffle, so those are quicker. Then the leaderboard, which stays up.
+//  One answer: who said that? Who believes it. "Real… or waffle?" Then The Daily Waffle, with the verdict across the front. The page
+//  stays up, and whoever wrote it, or got it right, is unmasked in the photo. Once the real one's been found the rest are obviously
+//  waffle, so the page comes straight in. Then the leaderboard, which stays up.
 // =====================================================================
-const PAPER = 3700, DROP = 1950; // how long the paper's on screen, and from the cloak starting to lift to the lights coming on
+const DROP = 1950; // from the cloak starting to lift to it coming off
 function seededRandom(seed) { // the same "random" order on every screen
   let h = 2166136261;
   for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -2098,39 +2121,41 @@ const votersFor = (r, id) => { const v = r.votes || {}, p = r.players || {}; ret
 const stakeOf = (r, id) => { const m = +((r.bets || {})[id]); return r.allIn && !woOn(r) && (m === 2 || m === 3) ? m : 1; };
 // The whole thing as a list of steps, each with its start time (ms from revealAt). The demo and the preview use this too.
 function revealPlan(r) {
-  const O = Object.values(r.options || {}), p = r.players || {}, rnd = seededRandom(`${r.round}|${r.revealAt}|${r.card ? r.card.i : ""}`), shut = Object.keys(r.close || {}).filter(id => p[id]).sort();
+  const O = Object.values(r.options || {}), p = r.players || {}, rnd = seededRandom(`${r.round}|${r.rvSeed || r.revealAt}|${r.card ? r.card.i : ""}`), shut = Object.keys(r.close || {}).filter(id => p[id]).sort();
   const fakes = O.filter(o => o.id !== "real" && p[o.id]).sort((a, b) => (a.id > b.id ? 1 : -1));
   for (let i = fakes.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [fakes[i], fakes[j]] = [fakes[j], fakes[i]]; }
   // The real answer goes anywhere except first
   const list = fakes.slice(), real = O.find(o => o.id === "real"), steps = []; if (real && (fakes.length || !shut.length)) list.splice(list.length ? 1 + Math.floor(rnd() * list.length) : 0, 0, real);
-  let known = false; const big = O.length > 6; // 7 or more answers: everything's a bit quicker, or the reveal goes on for ever
+  // P = time to read it again before anyone owns up to believing it, S = the question, V = the verdict, U = the cloak lifts, A = it's off.
+  // None of it depends on how many are playing. If it drags, there's the speed button
+  let known = false;
   list.forEach(o => {
     const got = votersFor(r, o.id), n = got.length, isReal = o.id === "real", quick = known, m = isReal ? 1 : stakeOf(r, o.id), fav = !isReal && !woOn(r) && r.fav === o.id;
-    const PT = big ? 3000 : PAPER, PG1 = big ? Math.min(600, 2600 / Math.max(1, n)) : Math.min(750, 4200 / Math.max(1, n)), P = big ? (quick ? 1500 : Math.max(1900, Math.min(3000, 900 + 130 * words(o.t)))) : quick ? 1900 : Math.max(2600, Math.min(4200, 1200 + 170 * words(o.t)));
-    const S = P + PG1 * n + (big ? (n ? 500 : quick ? 800 : 1000) : n ? 700 : 1500), V = S + (big ? (quick ? 1100 : 1500) : quick ? 1300 : 1800), U = V + (big ? (quick ? 700 : PT + 500) : quick ? 1000 : PT + 1100), A = U + DROP, B = big ? 2100 : 2800;
+    const PG1 = 700, P = Math.min(7200, Math.max(3600, 2400 + sayMs(o.t, 240)));
+    const S = P + PG1 * n + (n ? 1200 : 1900), V = S + (quick ? 0 : 2700), U = V + (quick ? 2900 : 3900), A = U + DROP, B = 2800;
     const lost = isReal ? Object.keys(r.votes || {}).filter(x => p[x] && r.votes[x] !== "real") : got, LG = Math.min(450, 2600 / Math.max(1, lost.length));
-    let end = isReal && n > 1 ? A + (big ? 3000 + 180 * n : 3600 + 220 * n) : lost.length && (n || !isReal) ? A + (big ? Math.max(3500, 1700 + LG * lost.length + 1000) : Math.max(4500, 1700 + LG * lost.length + 1600)) : A + (big ? 3100 : 4000); const s = { type: "ans", o, got, lost, real: isReal, quick, m, fav, P, PG: PG1, S, V, PT, U, A, B, LG };
+    let end = isReal && n > 1 ? A + 4600 + 220 * n : lost.length && (n || !isReal) ? A + Math.max(5600, 1700 + LG * lost.length + 2600) : A + 5000; const s = { type: "ans", o, got, lost, real: isReal, quick, m, fav, P, PG: PG1, S, V, U, A, B, LG };
     if (m > 1) { s.G = n ? Math.max(A + 3600, A + 1700 + LG * n + 900) : A + 2000; end = n ? s.G + 2500 + m * 260 + 550 + 330 + 1900 : s.G + 2700 + 2700; }
     if (fav) { s.F = end; end += 3000; }
     s.dur = Math.round(end); steps.push(s); if (isReal) known = true;
   });
   // Basically right: these give the real answer away, so they always come after it
   shut.forEach((id, i) => { const U = i ? 3000 : 4600; steps.push({ type: "close", id, U, A: U + DROP, dur: U + DROP + 4000 }); });
-  let t = 1700 + CAPE; // "The votes are in" first
+  let t = RV0; // "The votes are in" first
   steps.forEach(s => { s.start = t; t += s.dur; });
   steps.push(woOn(r) ? { type: "wores", start: t, dur: 8500 } : { type: "board", start: t, dur: 7000 + Math.min(2600, 520 * Object.keys(r.deltas || {}).length) });
   return { steps, total: t + steps[steps.length - 1].dur };
 }
-// which step should be on screen? (Looks ahead by the time a cape takes, so the page changes bang on time)
-function stepNow(plan, t0) { const t = now() + CAPE - t0; let k = -1; plan.steps.forEach((s, i) => { if (t >= s.start - 30) k = i; }); return k; }
+// which step should be on screen? (t = where we are in the plan, plus the time a cape takes, so the page changes bang on time)
+function stepNow(plan, t) { let k = -1; plan.steps.forEach((s, i) => { if (t >= s.start - 30) k = i; }); return k; }
 let rpKey = "", rpVal = null;
 const planFor = () => { const k = `${room.phase}|${room.round}|${room.revealAt}|${room.endAt}|${Object.keys(P()).length}|${JSON.stringify(room.votes || 0)}`; if (k !== rpKey) { rpKey = k; rpVal = room.phase === "end" ? endPlan() : revealPlan(room); } return rpVal; };
 function reveal(rl) {
-  const plan = planFor(), k = stepNow(plan, room.revealAt); if (k < 0) return voting(rl);
-  const s = plan.steps[k], base = room.revealAt + s.start, key = `rv${room.round}|${s.type === "board" ? "" : room.revealAt}|${k}`;
-  if (s.type === "ans") return { ...answer(s), page: key, key, base: () => base };
-  if (s.type === "close") return { ...closeEnough(s), page: key, key, base: () => base };
-  if (s.type === "wores") return { ...woResult(), page: key, key, base: () => base };
+  const plan = planFor(), k = stepNow(plan, rvPos(now() + CAPE)), x = paceOf(room); if (k < 0) return voting(rl);
+  const s = plan.steps[k], base = rvAt(s.start), page = `rv${room.round}|${k}`, key = `${page}|${room.revealAt}`; // a new speed: same page, new key
+  if (s.type === "ans") return { ...answer(s), page, key, x, base: () => base };
+  if (s.type === "close") return { ...closeEnough(s), page, key, x, base: () => base };
+  if (s.type === "wores") return { ...woResult(), page, key, base: () => base };
   return { ...board(rl), page: `board${room.round}`, key: `board${room.round}`, base: () => base };
 }
 // The message along the bottom of your phone, about you
@@ -2141,69 +2166,75 @@ function aboutMe(s) {
   return v === s.o.id ? "You fell for that. Oh dear" : v ? "You didn't fall for it. Get you" : "";
 }
 function answer(s) {
-  const { o, got, lost, real, quick, m, P, S, V, PT, U, A, B, LG } = s, n = got.length, none = !n, several = real && n > 1, D = room.dasherId, nobody = real && none, closers = Object.keys(room.close || {}).filter(id => P1(id));
-  const star = real ? (n ? got[0] : D && !closers.length && P1(D) ? D : null) : o.id, hue = real ? "#0FA958" : "#E8261C", disc = real ? ["#2BC574", "#1FB868"] : ["#FF4A36", "#F53A2A"], q = askLine(room.card, TV ? 1040 : VW - 145, TV ? 46 : 19);
-  const many = n > 3, crowd = lost.length > 3, FB = many ? 185 : 150, tl = o.t;
-  const word = real ? "Real!" : "Waffle!", line = real ? "First time for everything" : "Not one word of it was true";
+  const { o, got, lost, real, quick, m, P, S, V, U, A, B, LG } = s, n = got.length, none = !n, several = real && n > 1, D = room.dasherId, nobody = real && none, closers = Object.keys(room.close || {}).filter(id => P1(id));
+  const star = real ? (n ? got[0] : D && !closers.length && P1(D) ? D : null) : o.id, hue = real ? "#0FA958" : "#E8261C", disc = real ? ["#2BC574", "#1FB868"] : ["#FF4A36", "#F53A2A"], q = askLine(room.card, TV ? 1040 : VW - 145 - paceW(), TV ? 46 : 19);
+  const many = n > 3, FB = many ? 185 : 150, tl = o.t, word = real ? "Real!" : "Waffle!";
   const bars = (k, z, g) => `<div class="bars" style="gap:${g}px">${Array.from({ length: k }, (_, i) => `<i style="height:${z}px;width:${i === k - 1 ? 60 : 100}%"></i>`).join("")}</div>`;
+  // ---- who said that? Once the real one's been found there's no "Real… or waffle?", because it's obvious
   const a1 = () => (TV ? `<div class="sc a1">${waffle("#5242E0", "#4535D4", "right:210px;top:60px;width:760px")}${town(TOWN.night, 19, [.52, .1])}
       <div class="up" data-at="100" style="right:70px;bottom:165px;width:800px">${mystery()}</div>
       <div class="left" data-at="500" data-snd="card" style="left:70px;top:70px"><p class="pl g" style="font-size:${q[1]}px">${h(q[0])}</p>
         <div style="margin-top:22px;width:1070px;filter:drop-shadow(14px 14px 0 var(--ink))"><div style="background:var(--cream);color:var(--ink);clip-path:polygon(1% 6%,97% 0,95% 40%,100% 58%,94.5% 60%,93% 96%,0 100%);padding:64px 120px 70px 70px;font-size:${wrapFit(tl, 870, 330, 88, 1.06)}px;line-height:1.06">${h(tl)}</div></div></div>
       <div style="left:80px;bottom:44px;display:flex;align-items:flex-end;gap:26px;z-index:3"><p class="left" data-at="${P - 700}" style="font-size:52px;line-height:1.02;width:230px;padding-bottom:30px">Who believes it?</p>${none ? `<div class="slam" data-at="${P}" data-snd="slam"><b class="big ex" style="font-size:210px;color:var(--gold)">Nobody.</b></div>` : crew(got, P, s.PG, VW - 420, 210, 220, 20, {})}</div>
-      <div class="right" data-at="${S}" data-snd="${quick ? "waffleq" : "ask"}" ${quick ? `data-shake="${S + 200}"` : ""} style="left:-60px;right:-60px;top:${quick ? 470 : 535}px;z-index:6;transform:rotate(-4deg)">${quick ? `<div style="background:#E8261C;padding:20px 0 64px;text-align:center"><span class="big ex" style="font-size:330px">Waffle!</span></div></div></div>` : `<div class="band" style="padding:26px 0 40px 130px;display:flex;gap:46px;align-items:baseline"><span class="big" style="font-size:190px">Real…</span><span class="big slam" data-at="${S + 800}" style="font-size:190px;color:var(--gold)">or waffle?</span></div></div></div>`}`
+      ${quick ? "" : `<div class="right" data-at="${S}" data-snd="ask" style="left:-60px;right:-60px;top:535px;z-index:6;transform:rotate(-4deg)"><div class="band" style="padding:26px 0 40px 130px;display:flex;gap:46px;align-items:baseline"><span class="big" style="font-size:190px">Real…</span><span class="big slam" data-at="${S + 800}" style="font-size:190px;color:var(--gold)">or waffle?</span></div></div>`}</div>`
     : `<div class="sc a1">${waffle("#5242E0", "#4535D4", "right:-50px;top:250px;width:330px")}${town(TOWN.night, 19, [.2, .8])}
       <div class="up" data-at="100" style="right:-50px;bottom:${FB}px;width:360px">${mystery()}</div>
       <div class="left" data-at="500" data-snd="card" style="left:14px;right:14px;top:18px"><p class="pl g" style="font-size:${q[1]}px">${h(q[0])}</p>
         <div style="margin-top:10px;filter:drop-shadow(6px 6px 0 var(--ink))"><div style="background:var(--cream);color:var(--ink);clip-path:polygon(1% 4%,100% 0,98% 88%,82% 89%,76% 100%,68% 90%,0 94%);padding:26px 26px 46px 24px;font-size:${wrapFit(tl, VW - 86, VH * .24, 36)}px;line-height:1.08">${h(tl)}</div></div></div>
       <div style="left:16px;bottom:${many ? 14 : 22}px;display:flex;${many ? "flex-direction:column;gap:7px" : "align-items:flex-end;gap:12px"};z-index:3"><p class="left" data-at="${P - 700}" style="font-size:${many ? 20 : 23}px;line-height:1.02;${many ? "" : "width:92px;padding-bottom:12px"}">Who believes it?</p>${none ? `<div class="slam" data-at="${P}" data-snd="slam"><b class="big ex" style="font-size:${fitTo("Nobody.", VW - 142, 66)}px;color:var(--gold)">Nobody.</b></div>` : crew(got, P, s.PG, many ? VW - 32 : VW - 136, many ? 118 : 100, 104, many ? 8 : 12, {})}</div>
-      <div class="right" data-at="${S}" data-snd="${quick ? "waffleq" : "ask"}" style="left:-20px;right:-20px;bottom:${many ? 168 : 128}px;z-index:6;transform:rotate(-4deg)">${quick ? `<div style="background:#E8261C;padding:16px 0 34px;text-align:center"><span class="big ex" style="font-size:${fitTo("Waffle!", VW - 50, 118)}px">Waffle!</span></div></div></div>` : `<div class="band" style="padding:12px 0 20px 40px"><span class="big" style="font-size:78px;display:block">Real…</span><span class="big slam" data-at="${S + 800}" style="font-size:${fitTo("or waffle?", VW - 72, 78)}px;color:var(--gold);display:block">or waffle?</span></div></div></div>`}`);
-  const paper = () => `<div class="paper" data-at="${V}" data-snd="paper" style="--pt:${PT}ms">` + (TV
-    ? `<div class="big" style="background:var(--ink);color:var(--cream);font-size:120px;padding:104px 0 34px;text-align:center;flex:none">The Daily Waffle</div>
-       <div class="go2" data-at="${V + 1150}" data-snd="${real ? "real" : "waffle"}" data-shake="${V + 1900}" style="text-align:center;flex:none"><h1 class="big ex letters" style="font-size:${fitTo(word, 1560, 560)}px;line-height:1.1;color:${hue}">${letters(word)}</h1></div>
-       <div style="flex:1;display:grid;grid-template-columns:1fr auto 1fr;gap:56px;padding:${real ? 0 : 60}px 180px 0;align-items:start">${bars(5, 20, 20)}<p style="font-size:62px;line-height:1.08;text-align:center;width:620px">${line}</p>${bars(5, 20, 20)}</div>`
-    : `<div class="big" style="background:var(--ink);color:var(--cream);font-size:${fitTo("The Daily Waffle", VW - 60, 36)}px;padding:58px 0 16px;text-align:center;flex:none">The Daily Waffle</div>
-       <div class="go2" data-at="${V + 1150}" data-snd="${real ? "real" : "waffle"}" data-shake="${V + 1900}" style="text-align:center;flex:none"><h1 class="big ex letters" style="font-size:${fitTo(word, VW - 78, 150)}px;line-height:1.3;color:${hue}">${letters(word)}</h1></div>
-       <p style="font-size:29px;line-height:1.1;text-align:center;text-wrap:balance;padding:0 60px 24px">${line}</p><div style="flex:1;min-height:0;margin:0 44px;background:${hue};position:relative;overflow:hidden">${mystery("position:absolute;left:12%;top:8%;width:76%")}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:22px 48px 64px">${bars(4, 9, 10)}${bars(4, 9, 10)}</div>`) + `</div>`;
-  const wrote = real ? "Who got it right?" : "Who wrote it?", sub = nobody ? "Fooled the lot of you" : real ? "Fell for nonsense" : none ? "Fooled nobody" : "Fooled these mugs", pill = nobody ? "Nobody got it, so well done" : real ? "Nobody fools" : "The liar is", nm1 = star ? pn(star) + (real && !nobody ? "" : "!") : "";
-  const me = aboutMe(s), meAt = m > 1 && none ? s.G + 3300 : A + B - 400, bar = me ? `<div class="up" data-at="${meAt}" style="left:0;right:0;bottom:0;z-index:7"><p style="background:var(--gold);color:var(--ink);font-size:${fitTo(me, VW - 34, 22, KAN)}px;padding:11px 16px calc(14px + env(safe-area-inset-bottom))">${h(me)}</p></div>` : "";
-  const pts = real ? (nobody ? 3 : woOn(room) ? 0 : 2) : n, showLost = lost.length > 0 && !nobody, big1 = !showLost && sub;
-  const badge1 = (z, st) => (!pts || several ? "" : `<div id="gmd" class="pop" data-at="${A + (nobody ? 1900 : B)}" data-snd="points" style="${st};z-index:7">${gold(`width:${z}px;position:relative`, `<div><span class="big ex" style="font-size:${z * (pts < 10 ? .53 : .4)}px;color:var(--cream)">+${pts}</span></div>`)}</div>`);
-  const figure = () => `<div class="un"><div class="un-h">${hero(star, { ex: real ? "laugh" : "smug", cls: "star breathe" })}</div><div class="un-c">${cloak()}</div></div>`;
-  const a3 = () => (!star ? `<div class="sc a3" style="--sky:${hue};visibility:hidden">${sway(waffle(disc[0], disc[1], TV ? "right:-20px;top:-10px;width:1120px" : "left:-30px;top:190px;width:450px"))}
-      <div class="slam" data-at="${U + 300}" data-snd="nobody" data-shake="${U + 450}" style="left:${TV ? 84 : 18}px;top:${TV ? 330 : px(VH * .3)}"><h1 class="big ex" style="font-size:${fitTo("Nobody", TV ? 1500 : VW - 50, 330)}px;transform:rotate(-4deg)">Nobody<br>got it!</h1></div>
-      <div class="left" data-at="${U + 1100}" style="left:${TV ? 100 : 18}px;top:${TV ? 200 : px(VH * .3 - 50)}px"><p class="pl g" style="font-size:${TV ? 58 : 22}px">${closers.length ? "Nobody voted for it. But…" : "Not one of you"}</p></div>${bar}</div>`
-    : TV ? `<div class="sc a3" style="--sky:${hue};visibility:hidden">${sway(waffle(disc[0], disc[1], "right:-20px;top:-10px;width:1120px"))}
-      <div class="band left" data-at="${A - 180}" style="left:-60px;right:-60px;top:396px;height:360px;transform:rotate(-4deg)"></div>
-      <div style="right:0;bottom:-20px;width:1080px;z-index:3">${figure()}</div>
-      <p class="q big ex" style="left:90px;top:470px;font-size:${fitTo(wrote, 940, 150)}px;transform:rotate(-4deg);z-index:4">${wrote}</p>
-      <div class="left" data-at="${U + 350}" style="left:84px;top:300px;z-index:5;transform:rotate(-4deg)"><p class="pl g" style="font-size:58px">${pill}</p></div>
-      <div class="slam" data-at="${A + 80}" data-shake="${A + 230}" style="left:84px;top:414px;z-index:5;height:330px;display:grid;align-content:center"><h1 class="big ex" style="font-size:${fitTo(nm1, 1000, 350)}px;transform:rotate(-4deg);transform-origin:0 50%">${h(nm1)}</h1></div>
-      ${crowd && showLost ? `<div class="up" data-at="${A + 1200}" style="left:0;right:0;bottom:0;height:262px;z-index:5"><div class="band" style="height:100%;clip-path:polygon(0 44px,100% 0,100% 100%,0 100%)"></div></div>` : ""}
-      <div style="left:90px;bottom:${crowd && showLost ? 34 : 56}px;display:flex;align-items:flex-end;gap:24px;z-index:6">${big1 ? `<div class="left" data-at="${A + 1300}"><b class="big ex" style="font-size:${fitTo(sub, 780, 120)}px;line-height:1.3">${sub}</b></div>` : `<p class="left" data-at="${A + 1300}" style="font-size:50px;line-height:1.02;width:${real ? 260 : 210}px;padding-bottom:26px">${sub}</p>${crew(lost, A + 1700, LG, crowd ? VW - 440 : 640, 190, 200, crowd ? 18 : 24, { ex: "shock", snd: "popd" })}`}</div>
-      ${badge1(240, nobody ? "left:850px;top:720px" : `left:${real ? 760 : 850}px;top:190px`)}</div>`
-    : `<div class="sc a3" style="--sky:${hue};visibility:hidden">${sway(waffle(disc[0], disc[1], "left:-30px;top:190px;width:450px"))}
-      <div style="left:50%;translate:-50% 0;bottom:150px;width:${px(Math.min(440, (VH - 345) * .96))};z-index:3">${figure()}</div>
-      <p class="q big ex" style="left:20px;top:70px;font-size:${fitTo(wrote, VW - 64, 60)}px;transform:rotate(-4deg);z-index:4">${wrote}</p>
-      <div class="left" data-at="${U + 350}" style="left:18px;top:26px;z-index:5;transform:rotate(-4deg)"><p class="pl g" style="font-size:${fitTo(pill, VW - 130, 25, KAN)}px">${pill}</p></div>
-      <div class="slam" data-at="${A + 80}" data-shake="${A + 230}" style="left:18px;top:66px;z-index:5"><h1 class="big ex" style="font-size:${fitTo(nm1, VW - 68, 130)}px;transform:rotate(-4deg)">${h(nm1)}</h1></div>
-      <div class="band" style="left:0;right:0;bottom:0;height:${crowd && showLost ? 252 : 236}px;clip-path:polygon(0 30px,100% 0,100% 100%,0 100%);z-index:5"></div>
-      <div style="left:16px;right:8px;bottom:${crowd && showLost ? 64 : 70}px;display:flex;${crowd && showLost ? "flex-direction:column;gap:7px" : "align-items:flex-end;gap:10px"};z-index:6">${big1 ? `<div class="left" data-at="${A + 1300}"><b class="big ex" style="font-size:${fitTo(sub, VW - 44, 60)}px;line-height:1.7">${sub}</b></div>` : `<p class="left" data-at="${A + 1300}" style="font-size:20px;line-height:1.05;${crowd ? "" : "width:88px;flex:none;padding-bottom:10px"}">${sub}</p>${crew(lost, A + 1700, LG, crowd ? VW - 32 : VW - 134, crowd ? 118 : 96, 100, crowd ? 8 : 10, { ex: "shock", snd: "popd" })}`}</div>
-      ${bar}${badge1(98, "right:14px;top:168px")}</div>`);
-  // several people got it: a panel each, shoving in like the lobby
-  const W = (VW + (TV ? 60 : 28)) / Math.max(1, n), some = () => `<div class="sc a3" style="--sky:${hue};visibility:hidden">${sway(waffle(disc[0], disc[1], TV ? "right:-20px;top:-160px;width:900px" : "right:-90px;top:-70px;width:380px"))}
-      <p class="q big" style="left:${TV ? 84 : 18}px;top:${TV ? 130 : 56}px;font-size:${fitTo(wrote, TV ? 1300 : VW - 50, 190)}px;transform:rotate(-3deg)">${wrote}</p>
-      <div class="slam" data-at="${A + 100}" data-shake="${A + 250}" style="left:${TV ? 84 : 18}px;top:${TV ? 90 : 30}px"><h1 class="big ex" style="font-size:${fitTo("Not fooled", TV ? 1150 : VW - 60, 250)}px;transform:rotate(-3deg)">Not fooled</h1></div>
-      <div class="left" data-at="${A + 700}" style="left:${TV ? 92 : 18}px;top:${TV ? 340 : 106}px"><p class="pl g" style="font-size:${TV ? 52 : 21}px">${woOn(room) ? "Too clever for that" : "Two points each"}</p></div>
-      <div class="lb-w" style="left:${TV ? -30 : -14}px;right:${TV ? -30 : -14}px;${TV ? "top:470px;bottom:-2px" : "top:160px;bottom:50px"};--gap:${TV ? 16 : 7}px;--foot:${TV ? 120 : n > 5 ? 40 : 48}px"><div class="lb">${got.map((id, i) => `<div class="lb-s" data-w="${h(id)}" data-at="${V + 1450 + i * 40}" style="--c:#0A5E32"><div class="lb-h"><div class="un"><div class="un-h">${hero(id, { ex: "laugh", cls: "breathe" })}</div><div class="un-c">${cloak()}</div></div></div><p class="lb-n" style="visibility:hidden;font-size:${fitTo(pn(id), W - (TV ? 80 : 24), TV ? (n > 7 ? 48 : 76) : 30, KAN)}px">${nm(id)}</p></div>`).join("")}</div></div>${bar}</div>`;
+      ${quick ? "" : `<div class="right" data-at="${S}" data-snd="ask" style="left:-20px;right:-20px;bottom:${many ? 168 : 128}px;z-index:6;transform:rotate(-4deg)"><div class="band" style="padding:12px 0 20px 40px"><span class="big" style="font-size:78px;display:block">Real…</span><span class="big slam" data-at="${S + 800}" style="font-size:${fitTo("or waffle?", VW - 72, 78)}px;color:var(--gold);display:block">or waffle?</span></div></div>`}</div>`);
+  // ---- the front page. It comes in with the verdict and stays: the photo gets unmasked, and the caption turns into their name
+  const wrote = real ? "Who got it right?" : "Who wrote it?", sub = nobody ? "Fooled the lot of you" : real ? "Fell for nonsense" : none ? "Fooled nobody" : "Fooled these mugs", pill = nobody ? "Nobody got it, so well done" : real ? "Nobody fools" : "The liar is", nm1 = star ? pn(star) + (real && !nobody ? "" : "!") : "Nobody got it!";
+  const me = aboutMe(s), meAt = m > 1 && none ? s.G + 3300 : A + B - 400, showLost = lost.length > 0 && !nobody, crowd = lost.length > 3, pts = real ? (nobody ? 3 : woOn(room) ? 0 : 2) : n;
+  const head = (z, st) => `<div class="go2" data-at="${V + 1150}" data-snd="${real ? "real" : quick ? "waffleq" : "waffle"}" data-shake="${V + 1900}" style="${st}"><h1 class="big ex letters" style="font-size:${z}px;line-height:1.12;color:${hue}">${letters(word)}</h1></div>`;
+  const badge1 = (z, st) => (!pts || !star ? "" : `<div id="gmd" class="pop" data-at="${A + (nobody ? 1900 : B)}" data-snd="points" style="${st};z-index:9">${gold(`width:${z}px;position:relative`, `<div><span class="big ex" style="font-size:${z * (pts < 10 ? .53 : .4)}px;color:var(--cream)">+${pts}</span></div>`)}</div>`);
+  const figure = (w, y = -1) => `<div style="left:50%;bottom:${y}px;width:${px(w)};translate:-50% 0"><div class="un"${star ? "" : ` style="aspect-ratio:460/480"`}><div class="un-h">${star ? hero(star, { ex: real ? "laugh" : "smug", cls: "star breathe" }) : ""}</div><div class="un-c">${cloak()}</div></div></div>`;
+  const bar = me ? `<div class="up" data-at="${meAt}" style="left:-6%;right:-6%;bottom:-14px;z-index:8"><p style="background:var(--gold);color:var(--ink);font-size:${fitTo(me, VW - 50, 22, KAN)}px;padding:9px calc(6% + 16px) calc(26px + env(safe-area-inset-bottom))">${h(me)}</p></div>` : "";
+  // the caption: a question, then the answer
+  const caption = (st, z0, z, x) => `<div class="pp-c" style="${st};z-index:5"><p class="q big" style="left:${x}px;top:0;bottom:0;display:grid;align-content:center;color:var(--gold);font-size:${z0}px">${wrote}</p><div class="slam" data-at="${A + 80}" data-shake="${A + 230}" style="left:${x}px;top:0;bottom:0;display:grid;align-content:center;transform-origin:20% 50%"><h1 class="big ex" style="font-size:${z}px">${h(nm1)}</h1></div></div>`;
+  const one = () => {
+    if (TV) {
+      const PW = 690, PX = VW - PW - 66, L = 92, LW = PX - L - 40;
+      return `<div class="pp-m" style="height:calc(20% + 122px)"><p class="big" style="font-size:88px;padding-bottom:22px">The Daily Waffle</p></div>
+        ${head(fitTo(word, LW - 60, 320), `left:${L - 6}px;top:128px`)}
+        <p class="pp-q" style="left:${L}px;top:476px;width:${LW}px;font-size:${wrapFit(tl, LW - 10, 138, 60)}px">${h(tl)}</p>
+        <div style="left:${L}px;width:${LW - 60}px;bottom:44px;display:grid;grid-template-columns:1fr 1fr;gap:50px">${bars(5, 15, 15)}${bars(5, 15, 15)}</div>
+        ${caption(`left:-120px;width:${PX + 160}px;top:684px;height:200px`, fitTo(wrote, LW - 60, 120), fitTo(nm1, LW - (pts ? 170 : 60), 190), L + 120)}
+        <div class="left" data-at="${U + 350}" style="left:${L - 4}px;top:626px;z-index:7;transform:rotate(-2.5deg)">${star ? `<p class="pl g" style="font-size:46px">${pill}</p>` : ""}</div>
+        <div class="pp-f" style="left:${PX}px;width:${PW}px;top:158px;bottom:-60px;z-index:6;box-shadow:-14px 0 0 var(--ink)">${waffle(disc[0], disc[1], "left:-60px;top:60px;width:810px")}${figure(840)}</div>
+        <div class="up" data-at="${A + 1200}" style="left:-120px;width:${PX + 120}px;top:800px;bottom:-60px;z-index:4"><div class="band" style="height:100%"></div></div>
+        <div style="left:${L}px;bottom:26px;display:flex;align-items:flex-end;gap:22px;z-index:7;color:var(--cream)">${showLost ? `<p class="left" data-at="${A + 1300}" style="font-size:44px;line-height:1.02;width:${real ? 230 : 180}px;padding-bottom:18px">${sub}</p>${crew(lost, A + 1700, LG, LW - 260, 160, 168, crowd ? 14 : 22, { ex: "shock", snd: "popd" })}` : star && none ? `<div class="left" data-at="${A + 1300}"><b class="big" style="font-size:${fitTo(sub, LW - 40, 104)}px;line-height:1.45">${sub}</b></div>` : ""}</div>
+        ${badge1(226, `left:${PX - 150}px;top:590px`)}`;
+    }
+    const BH = crowd && showLost ? 212 : 176, M = 84, HZ = fitTo(word, VW - 56, Math.min(128, VH * .158)), qz = wrapFit(tl, VW - 76, Math.max(44, VH * .083), 23), Q = M + HZ * 1.12 - 4, QH = VH * .088, F = Q + QH + 12, FH = VH - F - BH + 14;
+    return `<div class="pp-m" style="height:calc(20% + ${M}px)"><p class="big" style="font-size:${fitTo("The Daily Waffle", VW - 80, 36)}px;padding-bottom:12px">The Daily Waffle</p></div>
+      ${head(HZ, `left:0;right:0;top:${M - 2}px;text-align:center`)}
+      <p class="pp-q" style="left:34px;right:34px;top:${px(Q)};height:${px(QH)};display:grid;align-content:center;text-align:center;font-size:${qz}px">${h(tl)}</p>
+      <div class="pp-f" style="left:26px;right:26px;top:${px(F)};height:${px(FH)};z-index:4">${waffle(disc[0], disc[1], `left:50%;margin-left:-190px;top:-16px;width:380px`)}${figure(Math.min(VW - 40, (FH - 36) * .96), 24)}</div>
+      <div style="left:34px;right:34px;bottom:34px;display:grid;grid-template-columns:1fr 1fr;gap:20px">${bars(5, 8, 10)}${bars(5, 8, 10)}</div>
+      ${caption(`left:-12%;right:-12%;top:${px(F + FH - 82)};height:92px`, fitTo(wrote, VW - 70, 46), fitTo(nm1, VW - 60, 76), VW * .12 + 24)}
+      <div class="left" data-at="${U + 350}" style="left:18px;top:${px(F + FH - 113)};z-index:7;transform:rotate(-2.5deg)">${star ? `<p class="pl g" style="font-size:${fitTo(pill, VW - 90, 21, KAN)}px">${pill}</p>` : ""}</div>
+      <div class="up" data-at="${A + 1200}" style="left:-12%;right:-12%;bottom:-40px;height:${BH + 78}px;z-index:3"><div class="band" style="height:100%"></div></div>
+      <div style="left:22px;right:14px;bottom:58px;display:flex;${crowd && showLost ? "flex-direction:column;gap:6px" : "align-items:flex-end;gap:10px"};z-index:6;color:var(--cream)">${showLost ? `<p class="left" data-at="${A + 1300}" style="font-size:19px;line-height:1.05;${crowd ? "" : "width:84px;flex:none;padding-bottom:10px"}">${sub}</p>${crew(lost, A + 1700, LG, crowd ? VW - 44 : VW - 134, crowd ? 104 : 90, 94, crowd ? 8 : 10, { ex: "shock", snd: "popd" })}` : star && none ? `<div class="left" data-at="${A + 1300}"><b class="big" style="font-size:${fitTo(sub, VW - 54, 54)}px;line-height:1.7">${sub}</b></div>` : ""}</div>
+      ${badge1(96, `right:14px;top:${px(F - 26)}`)}${bar}`;
+  };
+  // several people got it: the photo's of all of them
+  const some = () => {
+    const rows = !TV && n > 5 ? 2 : 1, per = Math.ceil(n / rows), W = (VW + (TV ? 60 : 28)) / per, HZ = TV ? fitTo(word, 610, 250) : fitTo(word, VW - 56, Math.min(128, VH * .158)), M = TV ? 122 : 84, Q = M + HZ * 1.12 - 4, QH = VH * .088, F = TV ? 452 : Q + QH + 70, foot = TV ? 116 : rows > 1 ? 32 : 44;
+    const strip = Array.from({ length: rows }, (_, r) => `<div class="lb">${got.slice(r * per, r * per + per).map((id, i) => `<div class="lb-s" data-w="${h(id)}" data-at="${V + 1450 + i * 40}" style="--c:#0A5E32"><div class="lb-h"><div class="un"><div class="un-h">${hero(id, { ex: "laugh", cls: "breathe" })}</div><div class="un-c">${cloak()}</div></div></div><p class="lb-n" style="visibility:hidden;color:var(--cream);font-size:${fitTo(pn(id), W - (TV ? 80 : 24), TV ? (n > 7 ? 48 : 76) : 28, KAN)}px">${nm(id)}</p></div>`).join("")}</div>`).join("");
+    const cap1 = (z, st) => `<div style="${st}"><p class="q big" style="font-size:${z}px">${wrote}</p><div class="slam" data-at="${A + 100}" data-shake="${A + 250}" style="display:flex;align-items:center;gap:.5em;font-size:${z}px;transform-origin:0 50%"><b class="big" style="color:${hue};font-size:1em">Not fooled</b><span class="pl g" style="font-size:.44em">${woOn(room) ? "Too clever for that" : "Two points each"}</span></div></div>`;
+    return `<div class="pp-m" style="height:calc(20% + ${M}px)"><p class="big" style="font-size:${TV ? 88 : fitTo("The Daily Waffle", VW - 80, 36)}px;padding-bottom:${TV ? 22 : 12}px">The Daily Waffle</p></div>
+      ${head(HZ, TV ? "left:86px;top:138px" : `left:0;right:0;top:${M - 2}px;text-align:center`)}
+      ${TV ? `<p class="pp-q" style="left:800px;right:84px;top:156px;height:140px;display:grid;align-content:center;font-size:${wrapFit(tl, VW - 890, 136, 58)}px">${h(tl)}</p>` : `<p class="pp-q" style="left:34px;right:34px;top:${px(Q)};height:${px(QH)};display:grid;align-content:center;text-align:center;font-size:${wrapFit(tl, VW - 76, Math.max(44, VH * .083), 23)}px">${h(tl)}</p>`}
+      ${cap1(TV ? 104 : fitTo(wrote, VW - 60, 34), TV ? "left:800px;right:60px;top:312px;height:120px" : `left:26px;right:10px;top:${px(Q + QH + 14)};height:46px`)}
+      <div class="lb-w" style="left:-8%;right:-8%;top:${px(F)};bottom:-60px;padding:0 6% ${TV ? 52 : me ? 122 : 92}px;--gap:${TV ? 16 : 7}px;--foot:${foot}px">${strip}</div>${bar}`;
+  };
   return {
-    sky: "#3B2CC9", html: () => (several ? some() : a3()) + a1() + (quick ? "" : paper()),
+    sky: "#3B2CC9", html: () => a1() + `<div class="pp" data-at="${V}" data-snd="paper" style="--h:${hue}"><div class="pp-s a3">${several ? some() : one()}</div></div>`,
     mount() {
-      if (!quick) { at(V + PT * .77, () => snd("whoosh")); at(V + PT, () => $$(".paper").forEach(e => e.remove())); }
-      const lights = () => { $$(".a1").forEach(e => e.remove()); const e = $$(".a3")[0]; if (e) e.style.visibility = "visible"; sky(hue); };
-      if (quick) { at(V, () => { $$(".a1").forEach(e => { e.style.transition = "translate .5s cubic-bezier(.6,0,.9,.5)"; e.style.translate = "calc(var(--W)*-1.1) 0"; }); $$(".a3")[0].style.visibility = "visible"; snd("whoosh"); }); at(V + 520, lights); } else at(V + 1400, lights);
-      if (!star) return; unmask(U, A, several ? null : ".q");
-      at(A, () => { $$(".q").forEach(e => e.remove()); if (several) { $$(".a3 .lb-s").forEach(e => { e.style.setProperty("--c", panel(e.dataset.w)); e.querySelector(".lb-n").style.visibility = ""; }); } });
+      at(V + 1100, () => { $$(".a1").forEach(e => e.remove()); sky(hue); });
+      unmask(U, A, null, !star); if (!star) at(U - 550, () => snd("cloak")); // no star = nobody got it, so the cloak's empty
+      at(A, () => { $$(".q").forEach(e => e.remove()); if (several) $$(".a3 .lb-s").forEach(e => { e.style.setProperty("--c", panel(e.dataset.w)); e.querySelector(".lb-n").style.visibility = ""; }); if (!star) snd("nobody"); });
       if (!real) at(A + 1000, () => { $$(".a3 .star").forEach(e => e.classList.add("off")); snd("mask"); });
       if (m > 1) gambled(star, m, n, s.G);
       if (s.fav) at(s.F, () => { shout(`${pn(D)}'s favourite!`, "+1", 2300); });
@@ -2227,7 +2258,7 @@ function gambled(id, m, n, G) {
   const a3 = () => $$(".a3")[0], add = x => put(x, a3());
   at(G, () => shout(`${pn(id)} gambled…`, m === 2 ? "Double!" : "Triple!"));
   if (n) { // one waffle becomes two or three, and they squash into a big one
-    const w = TV ? 240 : 98, x = TV ? 850 : VW - 14 - w, y = TV ? 190 : 168, dx = w * .62;
+    const w = TV ? 240 : 98, x = $("gmd").offsetLeft, y = $("gmd").offsetTop, dx = w * .62;
     for (let i = 1; i < m; i++) at(G + 2500 + i * 260, () => { add(`<div class="gm-m pop in" style="position:absolute;left:${px(x - i * dx)};top:${y}px;width:${w}px;z-index:${8 + i}">${$("gmd").innerHTML}</div>`); snd("points"); });
     const T = G + 2500 + m * 260 + 550, W = w * 1.42;
     at(T, () => { $$(".gm-m").forEach((e, i) => { e.style.translate = (i + 1) * dx + "px 0"; }); snd("whoosh"); });
@@ -2349,7 +2380,7 @@ function endPlan() {
   return { steps, total: steps.reduce((x, s) => Math.max(x, s.start + s.dur), 0) };
 }
 function ended(rl) {
-  const plan = planFor(), k = Math.max(0, stepNow(plan, room.endAt)), s = plan.steps[k], base = room.endAt + s.start, page = `end${room.round}|${k}|${woWon() ? "won" : ""}`;
+  const plan = planFor(), k = Math.max(0, stepNow(plan, now() + CAPE - room.endAt)), s = plan.steps[k], base = room.endAt + s.start, page = `end${room.round}|${k}|${woWon() ? "won" : ""}`;
   return { ...(k ? woRules() : theEnd(s, rl)), page, key: `${page}|${room.endAt}`, base: () => base };
 }
 // 3rd, 2nd, then the winner in the cloak. The whole town turns the winner's colour.
@@ -2421,11 +2452,13 @@ function woResult() {
 over.innerHTML = `<div id="ovb"></div><div id="ovo"></div><div id="ovs"></div><div id="ovt"></div>`;
 let sheet = null, ASK = null, toastT, online = true, onlineT; // sheet = which one's open
 const tvNeedsSound = () => { const s = setOf(room); return s.sfx || s.music; };
-const showing = () => !!(room && ((room.phase === "reveal" && now() < room.revealAt + planFor().steps.slice(-1)[0].start) || (room.phase === "end" && now() < room.endAt + CAPE + planFor().steps[0].A)));
+const showing = () => !!(room && ((room.phase === "reveal" && now() < rvAt(planFor().steps.slice(-1)[0].start)) || (room.phase === "end" && now() < room.endAt + CAPE + planFor().steps[0].A)));
+const paceW = () => (!isTV && (isHost() || isDasher()) ? 54 : 0); // the room it takes up at the top of the phone
+const canPace = () => !!room && !isTV && (isHost() || isDasher()) && (isReading() || (room.phase === "reveal" && showing()));
 function overDraw() {
   swap($("ovb"), !code ? "" : isTV
     ? `${room && !soundOn() && tvNeedsSound() ? `<button class="tv-s ${room.phase === "lobby" ? "on" : ""}" ${room.phase === "lobby" ? `style="left:${Object.keys(P()).length > 7 ? "456px;top:320px;font-size:34px" : "532px;top:362px"}"` : ""} data-act="sound">Turn the sound on</button>` : ""}<div class="tv-c">${room && soundOn() && setOf(room).music ? `<button data-act="music">Music ${musicPref ? "off" : "on"}</button>` : ""}<button data-act="leave">Leave</button></div>`
-    : `${room && showing() && (isHost() || (room.phase === "reveal" && isDasher())) ? `<button class="pl sh-k" data-act="skiprv">Skip</button>` : ""}<button class="sh-t" data-act="menu" aria-label="Menu"><i></i><i></i><i></i></button>`);
+    : `${room && showing() && (isHost() || (room.phase === "reveal" && isDasher())) ? `<button class="pl sh-k" data-act="skiprv">Skip</button>` : ""}${canPace() ? `<button class="pl sp-b ${paceOf(room) === 1 ? "w" : isReading() && Object.keys(room.options || {}).length < 7 ? "sp-d" : "g"}" data-act="speed" aria-label="Speed: ${paceOf(room)} times. Tap to change it">${paceOf(room)}x</button>` : ""}<button class="sh-t" data-act="menu" aria-label="Menu"><i></i><i></i><i></i></button>`);
   if (sheet) drawSheet();
 }
 function toast(msg) { swap($("ovt"), ""); $("ovt").innerHTML = `<div class="ts-m"><p class="pl g slam in">${h(msg)}</p></div>`; clearTimeout(toastT); toastT = setTimeout(() => { $("ovt").innerHTML = ""; }, 2200 + 45 * msg.length); }
@@ -2627,16 +2660,16 @@ const musicOk = () => !!(isTV && room && musicPref && soundOn() && setOf(room).m
 // It creeps along under every answer, and stops dead for "Real… or waffle?" and as the cloak comes off
 let cueKey = "", cueVal = null;
 function cues() {
-  const plan = planFor(); if (cueKey === rpKey) return cueVal; cueKey = rpKey; const L = [[0, null]], n = plan.steps.filter(s => s.type === "ans").length, BAR = 240000 / 116; let a = 0;
+  const plan = planFor(); if (cueKey === rpKey) return cueVal; cueKey = rpKey; const L = [[0, null]], n = plan.steps.filter(s => s.type === "ans").length, BAR = 240000 / 116, R1 = room.phase === "reveal" ? p => rvAt(p) - room.revealAt : p => p; let a = 0;
   plan.steps.forEach(s => {
-    const b = s.start, on = b + (s.type === "ans" ? 610 : 540), again1 = (t, song) => L.push([t, song, Math.ceil((t - on) / BAR)]); // comes back in on the first beat of a bar
+    const b = s.start, on = R1(b + (s.type === "ans" ? 500 : 400)) + (s.type === "ans" ? 110 : 140), again1 = (p, song) => L.push([R1(p), song, Math.ceil((R1(p) - on) / BAR)]); // comes back in on the first beat of a bar
     if (s.type === "ans") {
       const bed = "bed" + Math.round(a++ / Math.max(1, n - 1) * 4), found = !s.real || s.got.length; L.push([on, bed]);
-      if (!s.quick) { L.push([b + s.S + 200, null]); again1(b + s.V + s.PT * .77, bed); } L.push([b + s.U + (found ? 1530 : 300), null]); again1(b + s.A + 1000, bed);
-    } else if (s.type === "close") { L.push([on, "bed3"], [b + s.U + 1530, null]); again1(b + s.A + 1000, "bed3"); }
-    else if (s.type === "board") L.push([b + 390, "board"]);
+      if (!s.quick) { L.push([R1(b + s.S + 200), null]); again1(b + s.V + 2400, bed); } L.push([R1(b + s.U + (found ? 1530 : 300)), null]); again1(b + s.A + 1000, bed);
+    } else if (s.type === "close") { L.push([on, "bed3"], [R1(b + s.U + 1530), null]); again1(b + s.A + 1000, "bed3"); }
+    else if (s.type === "board") L.push([R1(b) + 390, "board"]);
     else if (s.type === "end") { L.push([b + 2500, "bed3"], [b + s.T1, null]); if (!woTie()) L.push([b + s.A + 4600, "podium"]); }
-    else L.push([b, null]);
+    else L.push([R1(b), null]);
   });
   return (cueVal = L);
 }
@@ -2806,7 +2839,7 @@ function screenFor() {
 }
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 function draw(s, settled) { // settled = skip the entrances (it's been redrawn because the screen's changed size)
-  TL.gen++; TL.q = []; PG = { ...s, S: {} }; sky(s.sky); lastSec = null;
+  TL.gen++; TL.q = []; TL.x = s.x || 1; PG = { ...s, S: {} }; sky(s.sky); lastSec = null;
   try {
     app.innerHTML = s.html();
     from(s.base ? s.base() : settled ? now() - 6000 : now(), () => { wake(app); if (s.mount) s.mount(); if (PG.sync) PG.sync(true); });
@@ -2859,11 +2892,11 @@ setInterval(beat, 100);
 let wasShowing = false;
 function tick() { // four times a second: moving the game on. Every screen tries, and whoever's first does it
   musicTick(); if (!room || !code) return;
-  const sh = showing(); if (sh !== wasShowing) { wasShowing = sh; overDraw(); }
+  const sh = showing() || isReading(); if (sh !== wasShowing) { wasShowing = sh; overDraw(); }
   const p = room.phase, rd = room.round;
   if (p === "picking" && room.pick && now() >= room.pick.end) attempt(`choose|${rd}`, startChoosing);
   if (p === "end" && woTie() && room.endAt && now() >= room.endAt + planFor().total) { const E = room.endAt; attempt(`wo|${E}`, () => startWaffleOff(room.wo.ids.filter(P1), 1, r => r.phase === "end" && !!r.wo && !!r.wo.pending && r.endAt === E)); }
-  if (p === "reveal" && woOn(room) && room.revealAt && now() >= room.revealAt + planFor().total) attempt(`wonext|${rd}|${room.revealAt}`, woNext);
+  if (p === "reveal" && woOn(room) && room.revealAt && now() >= rvAt(planFor().steps.slice(-1)[0].start) + planFor().steps.slice(-1)[0].dur) attempt(`wonext|${rd}|${room.revealAt}`, woNext);
   if (isTV && db && now() - lastBeat > 15000) { lastBeat = now(); update(R(), { tvOn: now(), ...(soundOn() ? { tvAt: now() } : {}) }).catch(() => {}); }
   const end = deadline(); if (!end) return;
   const left = end - now(), tag = `${p}|${rd}|${room.card ? room.card.i : "-"}|${end}`; if (left > 0) return;
@@ -2901,6 +2934,7 @@ const ACTS = {
   vote: id => { if (room.phase === "voting" && !isReading()) save(`votes/${myId}`, id); else if (room.phase === "voting") toast("Hang on. They're still being read out"); },
   fav: id => { if (room.phase === "voting" && !isReading() && isDasher()) save("fav", id); else if (room.phase === "voting") toast("Hang on. They're still being read out"); },
   own: (a, b) => { wobble(b); toast("You can't vote for your own"); }, next: () => run(nextRound), lies: () => openSheet("lies"), scores: () => openSheet("scores"),
+  speed: () => { if (canPace()) run(() => setSpeed(SPEEDS[(SPEEDS.indexOf(paceOf(room)) + 1) % SPEEDS.length])); },
   skiprv: () => run(() => update(R(), room.phase === "end" ? { endAt: now() - 600000 } : { revealAt: now() - 600000 })),
   again: () => run(startGame), lobby: () => run(() => update(R(), { ...CLEAR, phase: "lobby" })),
   // the corner tab
